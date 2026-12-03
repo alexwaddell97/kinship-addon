@@ -1,5 +1,16 @@
 # Kinship RP changelog
 
+## 1.4.18
+
+Guild gatherings now reach your guild. Everyone in the guild needs this
+version. No files were added, so a /reload is enough.
+
+### Fixed
+- Guild gatherings now reach your guild. Kinship was setting aside every
+  gathering, answer and update that came over the guild channel, so each
+  member only ever saw their own. Everyone in the guild needs this version
+  for it to work.
+
 ## 1.4.17
 
 Theme music that stops on its own, web links you can copy, and a profile
