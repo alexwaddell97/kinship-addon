@@ -592,7 +592,11 @@ K:On("LOGIN", function()
 
   if not AddOn_Chomp then return end
   local ok = pcall(AddOn_Chomp.RegisterAddonPrefix, PREFIX, function(_, data, channel, sender)
-    if channel == "GUILD" then K.Try("gatherings", S.Receive, S, data, sender) end
+    -- Chomp names the channel with how it travelled ("GUILD:LOGGED"), so
+    -- check only the part before the colon.
+    if type(channel) == "string" and channel:match("^(%u+)") == "GUILD" then
+      K.Try("gatherings", S.Receive, S, data, sender)
+    end
   end, { fullMsgOnly = true, validTypes = { table = true } })
   if not ok then return end
   S.ready = true
