@@ -612,11 +612,28 @@ end
 ---------------------------------------------------------------------------
 local tab, active, expandedByUs
 
+-- Some skins lay the window's own tabs out as a row under the window instead
+-- of a column beside it (EllesmereUI does unless "Use Side Tabs" is on).
+-- Under the last tab is then below the row, off the window.
+local function TabsInARow(cf)
+  local own = cf.ModeTabs.Tabs
+  local a, b = own and own[1], own and own[2]
+  if not (a and b and a:IsShown() and b:IsShown()) then return false end
+  local at, bt, al, bl = a:GetTop(), b:GetTop(), a:GetLeft(), b:GetLeft()
+  return (at and bt and al and bl and math.abs(at - bt) < 2 and math.abs(al - bl) > 2) and true or false
+end
+
 -- The lowest tab in the column that isn't ours: the window's own, or another
--- addon's tab that joined the column before us.
+-- addon's tab that joined the column before us. With the tabs in a row, the
+-- tab stands at the window's right edge, where the column usually is.
 local function PlaceTab()
   local cf = _G.CharacterFrame
   if not tab or not cf or not cf.ModeTabs then return end
+  if TabsInARow(cf) then
+    tab:ClearAllPoints()
+    tab:SetPoint("TOPLEFT", cf, "TOPRIGHT", 0, -40)
+    return
+  end
   local lowest, lowestY
   for _, child in ipairs({ cf.ModeTabs:GetChildren() }) do
     if child ~= tab and child:IsShown() and child.Icon then
