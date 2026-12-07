@@ -111,6 +111,16 @@ K:RegisterPage({
       fields[key] = f.edit
       return f
     end
+    -- A labelled box of a few lines, for fields that may hold line breaks
+    -- (Currently and the OOC note: Total RP 3 lets players write several lines).
+    local function addLines(parent, key, label, x, y, w, max)
+      local l = UI.Text(parent, label, "Label", "subtle")
+      l:SetPoint("TOPLEFT", x + 1, y)
+      local a = UI.TextArea(parent, w, 62, max, function(text) K:SetField(key, text) end)
+      a:SetPoint("TOPLEFT", x, y - 14)
+      fields[key] = a.edit
+      return a
+    end
     local L, R, FW, HW = 12, 162, 294, 144
     add("epithet",   Loc["Epithet  (e.g. \"the Wanderer\")"], L, -38,  FW, 40):Info(Loc["Epithet"],
       "A short line that follows your name, like \"the Wanderer\" or \"Captain of the Watch\". "
@@ -125,10 +135,10 @@ K:RegisterPage({
       "Characters who share a family name can belong to the same house. "
       .. "This starts as your character's last name, but you can change it.")
     add("motto",     Loc["Motto"],                            L, -248, FW, 90)
-    add("currently", Loc["Currently"],                        L, -290, FW, 255)
+    addLines(left, "currently", Loc["Currently"],             L, -290, FW, 255)
     local hint = UI.Text(left, Loc["\"Currently\" shows on your tooltip. Use it for what your character is doing right now."],
       "GameFontHighlightSmall", "subtle", 290)
-    hint:SetPoint("TOPLEFT", 14, -338)
+    hint:SetPoint("TOPLEFT", 14, -372)
     hint:SetSpacing(2)
 
     -- Right: the longer writing ----------------------------------------------
@@ -213,10 +223,10 @@ K:RegisterPage({
     UI:OnTheme(function() eye:Paint() end)
     c.eyeSwatch = eye
     addId("birthplace", Loc["Birthplace"],                                        176, -126, HW2, 60)
-    addId("ooc",        Loc["Out of character note"],                             0, -168, IW, 255)
+    addLines(id, "ooc", Loc["Out of character note"],                             0, -168, IW, 255)
     local idHint = UI.Text(id, "Race and class only show when you fill them in; otherwise everyone sees your character's own. "
       .. "The out-of-character note sits under \"Currently\" on your tooltip.", "GameFontHighlightSmall", "subtle", IW)
-    idHint:SetPoint("TOPLEFT", 2, -216)
+    idHint:SetPoint("TOPLEFT", 2, -250)
     idHint:SetSpacing(2)
 
     -- Boundaries: consent for injury, death, capture and the rest
