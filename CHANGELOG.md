@@ -1,5 +1,23 @@
 # Kinship RP changelog
 
+## 1.4.19
+
+Roomier Currently and OOC fields, and a Roleplay tab that fits in with
+EllesmereUI's character window. No files were added, so a /reload is enough.
+
+### Changed
+- "Currently" and the out-of-character note on the Profile page are now
+  boxes of three lines, and Enter starts a new line. Line breaks written in
+  Total RP 3 were kept before but hard to see or edit in Kinship.
+
+### Fixed
+- The Roleplay tab on the character window no longer drops below the window
+  when its tabs run along the bottom (EllesmereUI's character sheet does this
+  unless "Use Side Tabs" is on). It stands at the window's right edge instead.
+- With EllesmereUI's side tabs, the Roleplay tab now takes their look: the
+  same size and spacing, no brown ring, a thin border that turns gold while
+  the Roleplay pane is open.
+
 ## 1.4.18
 
 Guild gatherings now reach your guild. Everyone in the guild needs this
