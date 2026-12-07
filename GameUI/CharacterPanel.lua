@@ -612,6 +612,55 @@ end
 ---------------------------------------------------------------------------
 local tab, active, expandedByUs
 
+-- Some skins restyle the window's own tabs (EllesmereUI: a rounded square
+-- with a thin border, no brown ring, a little smaller). They only reach the
+-- window's tabs, so the Roleplay tab copies what it can see on the tab
+-- beside it: size, ring, icon crop, and a border that turns gold while open.
+-- Without such a skin it keeps the game's own look.
+local look
+local LOOK_GOLD = { 1, 0.78, 0.28 }
+local function PaintLookBorder()
+  if not look then return end
+  local c = (look.on and active) and LOOK_GOLD or { 0, 0, 0 }
+  for _, e in ipairs(look.edges) do e:SetColorTexture(c[1], c[2], c[3], 0.9) end
+end
+
+function CP.MatchLook(ref)
+  if not tab or tab.sidebar or not tab.Icon then return end
+  local skinned = ref and ref.Background and ref.Background:GetAlpha() < 0.05 or false
+  if not look then
+    if not skinned then return end
+    look = { edges = {} }
+    local f = CreateFrame("Frame", nil, tab)
+    f:SetAllPoints(tab.Icon)
+    f:SetFrameLevel(tab:GetFrameLevel() + 2)
+    look.frame = f
+    for i, p in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
+                         { "TOPLEFT", "BOTTOMLEFT", 1, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 } }) do
+      local e = f:CreateTexture(nil, "OVERLAY")
+      e:SetPoint(p[1]); e:SetPoint(p[2])
+      if p[3] == 1 then e:SetWidth(1) else e:SetHeight(1) end
+      look.edges[i] = e
+    end
+  end
+  if look.on == skinned and (not skinned or tab:GetScale() == ref:GetScale()) then PaintLookBorder() return end
+  look.on = skinned
+  tab:SetScale(skinned and ref:GetScale() or 1)
+  if tab.Background then tab.Background:SetAlpha(skinned and 0 or 1) end
+  if tab.TabGlow then tab.TabGlow:SetVertexColor(1, 1, 1, skinned and 0 or 1) end
+  if tab.SelectedTexture and ref.SelectedTexture then
+    if skinned then tab.SelectedTexture:SetVertexColor(ref.SelectedTexture:GetVertexColor())
+    else tab.SelectedTexture:SetVertexColor(1, 1, 1, 1) end
+  end
+  if tab.HighlightTexture and ref.HighlightTexture then
+    tab.HighlightTexture:SetAlpha(skinned and ref.HighlightTexture:GetAlpha() or 1)
+  end
+  local crop = skinned and 0.075 or 0
+  tab.Icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+  look.frame:SetShown(skinned)
+  PaintLookBorder()
+end
+
 -- Some skins lay the window's own tabs out as a row under the window instead
 -- of a column beside it (EllesmereUI does unless "Use Side Tabs" is on).
 -- Under the last tab is then below the row, off the window.
@@ -634,6 +683,15 @@ local function PlaceTab()
     tab:SetPoint("TOPLEFT", cf, "TOPRIGHT", 0, -40)
     return
   end
+  local own = cf.ModeTabs.Tabs or {}
+  local ref = own[2] or own[1]
+  CP.MatchLook(ref)
+  -- The same gap as between the window's own tabs (a skin may change it).
+  local gap = 2
+  if own[1] and own[2] and own[1]:IsShown() and own[2]:IsShown() then
+    local b1, t2 = own[1]:GetBottom(), own[2]:GetTop()
+    if b1 and t2 and b1 - t2 > -10 and b1 - t2 < 20 then gap = b1 - t2 end
+  end
   local lowest, lowestY
   for _, child in ipairs({ cf.ModeTabs:GetChildren() }) do
     if child ~= tab and child:IsShown() and child.Icon then
@@ -649,7 +707,7 @@ local function PlaceTab()
   end
   tab:ClearAllPoints()
   if lowest then
-    tab:SetPoint("TOPLEFT", lowest, "BOTTOMLEFT", 0, -2)
+    tab:SetPoint("TOPLEFT", lowest, "BOTTOMLEFT", 0, -gap)
   else
     tab:SetPoint("TOPLEFT", cf.ModeTabs, "TOPLEFT")
   end
@@ -859,6 +917,7 @@ local function SetActive(on)
     if cf.UpdatePortrait then pcall(cf.UpdatePortrait, cf) end
   end
   if tab and tab.SetChecked then tab:SetChecked(on) end
+  PaintLookBorder()
   if tab and tab.sidebar then K.Try("character pane", MarkSidebarTabs, on) end
 end
 CP.SetActive = SetActive
