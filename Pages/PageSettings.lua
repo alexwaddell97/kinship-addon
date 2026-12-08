@@ -602,7 +602,7 @@ local function ColorRow(parent)
 end
 
 local function BuildLook(host)
-  local m = UI.Modal(host, 540, 180, function() Look.asker:Done() end)
+  local m = UI.Modal(host, 540, 250, function() Look.asker:Done() end)
   Look.asker = m
   local card = m.card
   local head = UI.Section(card, Loc["Before you begin"])
@@ -615,6 +615,12 @@ local function BuildLook(host)
 
   m.colors = ColorRow(card)
   m.colors:SetPoint("TOPLEFT", 20, -100)
+  -- What's new is off unless wanted; asked here, once.
+  m.news = UI.Toggle(card, Loc["Show what's new after big updates"],
+    Loc["A short note listing the main changes. You can change this in Settings > Guides."],
+    function() return K.WhatsNew ~= nil and K.WhatsNew:Enabled() end,
+    function(v) if K.WhatsNew then K.WhatsNew:SetEnabled(v) end end, 500, true)
+  m.news:SetPoint("TOPLEFT", 20, -140)
 
   local go = UI.Button(card, Loc["Continue"], 120, 26)
   go:SetPoint("BOTTOMRIGHT", -16, 14)
@@ -636,7 +642,7 @@ function Look:NeedsAsking() return K.db ~= nil and not S().colorAsked end
 function Look:Ask(host, after)
   local m = self.asker or BuildLook(host)
   m.after = after
-  m.colors:Paint()
+  m.colors:Paint(); m.news:Refresh()
   m:Show()
 end
 

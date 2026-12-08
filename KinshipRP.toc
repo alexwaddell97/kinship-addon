@@ -37,6 +37,7 @@ Profile\ImageList.lua
 Profile\IconPicker.lua
 Core\Journal.lua
 Core\Guide.lua
+Core\WhatsNew.lua
 Core\Support.lua
 Pages\PageProfile.lua
 Profile\Persona.lua

@@ -398,13 +398,17 @@ hooksecurefunc(J, "Show", function()
   end
   C_Timer.After(0.35, function()
     if not J:IsShowing(id) then return end
-    -- A question or two first (the look, PageSettings.lua; roleplay
-    -- experience, RPExperience.lua), then the tours.
-    local X, L = K.Experience, K.LookChoice
+    -- A question or two (the colour and What's new, PageSettings.lua;
+    -- roleplay experience, RPExperience.lua), What's new after a big update
+    -- if wanted (WhatsNew.lua), then the tours.
+    local X, L, N = K.Experience, K.LookChoice, K.WhatsNew
     local function Experience()
       if X and X:NeedsAsking() then X:Ask(J.frame, Go) else Go() end
     end
-    if L and L:NeedsAsking() then L:Ask(J.frame, Experience) else Experience() end
+    local function News()
+      if N and N:NeedsShowing() then N:Show(J.frame, Experience) else Experience() end
+    end
+    if L and L:NeedsAsking() then L:Ask(J.frame, News) else News() end
   end)
 end)
 
@@ -420,6 +424,8 @@ end)
 K:RegisterSettings({ id = "guides", title = Loc["Guides"], order = 2, build = function(card)
   card:Toggle(Loc["Show a tour on new pages"], Loc["The first time you open a page, a short tour explains it. Press Esc to skip one."],
     { get = function() return G:AutoOn() end, set = function(v) K.db.settings.guidesAuto = v end })
+  card:Toggle(Loc["Show what's new after big updates"], Loc["A short note listing the main changes, the first time you open Kinship after a big update."],
+    { get = function() return K.WhatsNew:Enabled() end, set = function(v) K.WhatsNew:SetEnabled(v, true) end })
   card:Button(Loc["Reset tours"], function()
     G:Reset()
     K:Print(Loc["Tours reset. Each page will show its tour again next time you open it."])
