@@ -1,6 +1,7 @@
 -- Kinship RP: the look and the shared widgets.
 -- The game's own window art (metal rim, stone, red buttons), dark cards with
--- gold headings, tinted by the colour picked in Settings > Look.
+-- gold headings, tinted by the colour picked in Settings > Look. Kinship's
+-- own teal-and-cream style is still there for anyone who picks it.
 
 local _, ns = ...
 local Loc = ns.L
@@ -22,6 +23,47 @@ K.COLORS = {
 -- Themes
 ---------------------------------------------------------------------------
 local THEMES = {
+  -- Kinship's own style (Settings > Look > Style): deep teal chrome, gold
+  -- trim, and cream cards with dark-brown text.
+  classic = {
+    light = true, font = "classic", shadow = 0.85,
+    chrome     = { 0.035, 0.078, 0.078, 0.98 },  -- window body
+    chromeEdge = { 0.94, 0.82, 0.54, 0.30 },
+    bar        = { 0, 0, 0, 0.26 },              -- title bar, sidebar
+    deskBg     = { 0, 0, 0, 0.16 },              -- the work area under the page header
+    line       = { 0.94, 0.82, 0.54, 0.14 },     -- dividers on the chrome
+    ui         = { 0.94, 0.82, 0.54 },           -- chrome accent (gold)
+    navText    = { 0.96, 0.92, 0.82 },
+    stageTop   = { 0.08, 0.19, 0.19 }, stageBottom = { 0.015, 0.045, 0.045 },
+    -- Cream cards and the dark-brown text written on them
+    panel      = { 0.925, 0.890, 0.810, 1 },
+    panelEdge  = { 0.30, 0.20, 0.08, 0.30 },
+    text       = { 0.17, 0.15, 0.11 },
+    subtle     = { 0.36, 0.29, 0.19 },
+    heading    = { 0.27, 0.15, 0.04 },
+    accent     = { 0.05, 0.36, 0.36 },           -- teal, on cream
+    section    = { 0.26, 0.17, 0.06 },
+    sectionBg  = { 0.30, 0.20, 0.08, 0.10 },
+    field      = { 1, 1, 1, 0.55 },
+    fieldEdge  = { 0.30, 0.20, 0.08, 0.28 },
+    hover      = { 0.05, 0.36, 0.36, 0.07 },
+    stripe     = { 0.30, 0.20, 0.08, 0.045 },
+    select     = { 0.05, 0.36, 0.36, 0.16 },
+    -- Text and fields sitting straight on the teal
+    deskHeading = { 0.96, 0.84, 0.56 },
+    deskText    = { 0.93, 0.90, 0.84 },
+    deskSubtle  = { 0.78, 0.82, 0.79 },
+    deskAccent  = { 0.62, 0.90, 0.84 },
+    deskField     = { 0, 0, 0, 0.30 },
+    deskFieldEdge = { 0.94, 0.82, 0.54, 0.22 },
+    deskSectionBg = { 0, 0, 0, 0.25 },
+    dim           = { 0.01, 0.03, 0.03, 0.72 },  -- behind pop-over cards
+    -- Buttons: teal with gold lettering and a gold hairline
+    btn          = { 0.06, 0.20, 0.20, 1 },    btnHover     = { 0.09, 0.28, 0.28, 1 },
+    btnEdge      = { 0.94, 0.82, 0.54, 0.30 }, btnEdgeHover = { 0.94, 0.82, 0.54, 0.70 },
+    btnText      = { 0.95, 0.89, 0.73 },       btnTextHover = { 1, 0.96, 0.86 },
+    thumb = { 0.30, 0.20, 0.08, 0.40 }, track = { 0.30, 0.20, 0.08, 0.08 },
+  },
   -- The game's own windows: a bronze metal rim, red buttons, gold headings
   -- and dark inset cards. skin = "blizzard" tells widgets to wear the
   -- client's frame art (copied from its templates, see the Skin section).
@@ -88,6 +130,8 @@ UI.LOOK_COLORS = {
 }
 -- What Default looks like, for its swatch.
 UI.DEFAULT_COLOR = { 0.62, 0.48, 0.27 }
+-- And under Kinship's own style.
+UI.KINSHIP_COLOR = { 0.10, 0.42, 0.42 }
 
 -- The colour a saved choice stands for, or nil for Default.
 function UI.ColorOf(choice)
@@ -135,23 +179,42 @@ local function Recolor(rgb)
   return t
 end
 
--- The look in a saved colour choice, for previews.
-function UI.ThemeFor(choice)
+-- Kinship's own style with `rgb` in place of the teal: the window, the
+-- buttons and the accents. The cream cards and gold trim stay.
+local function RecolorKinship(rgb)
+  local base = THEMES.classic
+  local t = {}
+  for k, v in pairs(base) do t[k] = v end
+  local c = Norm(rgb, 1)
+  t.chrome = Scale(c, 0.078, base.chrome[4])
+  t.stageTop, t.stageBottom = Scale(c, 0.19), Scale(c, 0.045)
+  t.btn, t.btnHover = Scale(c, 0.20, 1), Scale(c, 0.28, 1)
+  t.accent = Scale(c, 0.36)
+  t.hover, t.select = Scale(c, 0.36, 0.07), Scale(c, 0.36, 0.16)
+  t.deskAccent = Toward(c, WHITE3, 0.55)
+  t.dim = Scale(c, 0.03, base.dim[4])
+  return t
+end
+
+-- The look for a saved style and colour choice.
+function UI.ThemeFor(choice, style)
   local rgb = UI.ColorOf(choice)
+  if style == "kinship" then return rgb and RecolorKinship(rgb) or THEMES.classic end
   return rgb and Recolor(rgb) or THEMES.blizzard
 end
 
 -- The look in the chosen colour; the game's bronze until saved data has
 -- loaded. Every widget reads its colours through K:Theme(). Worked out again
--- only when the colour changes (a new colour from the picker is a new table).
+-- only when the style or colour changes (a new colour from the picker is a
+-- new table).
 local themeCache = {}
 function K:Theme()
   local s = K.db and K.db.settings
   if not s then return THEMES.blizzard end
-  local choice = s.uiColor
-  if themeCache.t and themeCache.choice == choice then return themeCache.t end
-  themeCache.choice = choice
-  themeCache.t = UI.ThemeFor(choice)
+  local choice, style = s.uiColor, s.uiStyle
+  if themeCache.t and themeCache.choice == choice and themeCache.style == style then return themeCache.t end
+  themeCache.choice, themeCache.style = choice, style
+  themeCache.t = UI.ThemeFor(choice, style)
   return themeCache.t
 end
 function UI.Skinned() return K:Theme().skin == "blizzard" end

@@ -572,9 +572,9 @@ local function ColorRow(parent)
   end
 
   Add(function() return S().uiColor == nil end,
-    function() return UI.DEFAULT_COLOR end,
+    function() return S().uiStyle == "kinship" and UI.KINSHIP_COLOR or UI.DEFAULT_COLOR end,
     function() SetColor(nil) end,
-    Loc["Default"], Loc["The game's own bronze."])
+    Loc["Default"], Loc["The style's own colours."])
   for _, c in ipairs(UI.LOOK_COLORS) do
     Add(function() return S().uiColor == c.key end,
       function() return UI.ColorOf(c.key) end,
@@ -647,8 +647,16 @@ function Look:Ask(host, after)
 end
 
 K:RegisterSettings({ id = "look", title = Loc["Look"], order = 3,
-    keywords = "theme style skin blizzard colours color appearance window horde alliance faction class tint",
+    keywords = "theme style skin blizzard kinship teal cream colours color appearance window horde alliance faction class tint",
     build = function(card)
+  card:Segments(Loc["Style"], {
+    { key = "blizzard", label = "Blizzard" },
+    { key = "kinship", label = "Kinship" },
+  }, function() return S().uiStyle == "kinship" and "kinship" or "blizzard" end, function(key)
+    S().uiStyle = key == "kinship" and "kinship" or nil
+    UI:ApplyTheme()
+  end)
+  card:Note(Loc["Blizzard matches the game's own windows. Kinship uses teal and gold with cream pages."])
   card.EndRow()
   local label = UI.Text(card, Loc["Colour"], "Body", "text")
   label:SetPoint("TOPLEFT", 16, card.y - 4)
@@ -660,7 +668,7 @@ K:RegisterSettings({ id = "look", title = Loc["Look"], order = 3,
   card.y = card.y - SWATCH - 14
 
   card:OnRefresh(function() colors:Paint() end)
-  card:Note(Loc["Tints the window frame, the stone behind it and the highlights."])
+  card:Note(Loc["Tints the window, its frame and the highlights."])
 end })
 
 -- How roleplay names look out in the world: chat, tooltips, nameplates,
