@@ -1,5 +1,14 @@
 # Kinship RP changelog
 
+## 1.5.1
+
+The teal and cream Kinship style is back as an option. No files were
+added, so a /reload is enough.
+
+### Added
+- Settings > Look > Style switches between Blizzard (the default) and
+  Kinship's own teal and cream style. Your colour works with both.
+
 ## 1.5.0
 
 A new look: Kinship now wears the game's own window frame, in a colour you
