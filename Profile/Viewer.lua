@@ -423,6 +423,7 @@ function V:Build()
   self.currently = UI.Text(info, "", "QuestFont", "subtle", 334)
   self.currently:SetPoint("TOPLEFT", 18, -142)
   if self.currently.SetMaxLines then self.currently:SetMaxLines(2) end
+  UI.HoverFullText(self.currently)
 
   -- Tabs with an accent underline, sitting on a hairline
   self.tabs = UI.TabBar(info, TABS, function(i) V:ShowTab(i) end)
@@ -545,7 +546,11 @@ function V:ShowTab(i, keepScroll)
       if story ~= "" then bits[#bits + 1] = story end
       groupText = #bits > 0 and table.concat(bits, "\n") or Loc["A member."]
     end
-    text = Paragraphs({ { Loc["Right now"], effects }, { "At a glance", pr.glance }, { Loc["Identity"], table.concat(who, "  \194\183  ") },
+    -- A Currently too long for the two lines under the name is written out
+    -- here in full.
+    local cur = strtrim(pr.currently or "")
+    local longCur = cur ~= "" and (#cur > 80 or cur:find("\n") ~= nil or self.currently:IsTruncated()) and cur or nil
+    text = Paragraphs({ { Loc["Currently"], longCur }, { Loc["Right now"], effects }, { "At a glance", pr.glance }, { Loc["Identity"], table.concat(who, "  \194\183  ") },
       { Loc["Motto"], pr.motto }, { Loc["House "] .. (other and houseName or UI.Escape(houseName)), houseText },
       { other and UI.Clean(groupName) or UI.Escape(groupName), groupText },
       { Loc["Guild"], self:GuildLine(pr, other) },

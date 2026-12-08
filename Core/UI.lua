@@ -1573,6 +1573,9 @@ function UI.ReadArea(parent, w, h, font, role)
   child:SetSize(w - 12, 1)
   sf:SetScrollChild(child)
   local fs = UI.Text(child, "", font or "Read", role or "text", w - 16)
+  -- A word wider than the page (a long link, a run with no spaces) wraps
+  -- instead of being cut off with "...".
+  if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(true) end
   fs:SetPoint("TOPLEFT", 2, -2)
   fs:SetJustifyV("TOP")
   fs:SetSpacing(4)
@@ -1908,6 +1911,29 @@ function UI.Chip(parent, font, desk)
     self:SetShown(text ~= nil and text ~= "")
   end
   return c
+end
+
+-- Hovering text that was cut short ("...") shows all of it in a tooltip.
+-- Clicks pass through to whatever is underneath. Long words wrap too.
+function UI.HoverFullText(fs)
+  local hit = CreateFrame("Frame", nil, fs:GetParent())
+  hit:SetPoint("TOPLEFT", fs)
+  hit:SetPoint("BOTTOMRIGHT", fs)
+  if hit.SetMouseClickEnabled then
+    hit:SetMouseMotionEnabled(true)
+    hit:SetMouseClickEnabled(false)
+  else
+    hit:EnableMouse(true)
+  end
+  hit:SetScript("OnEnter", function(self)
+    if not (fs.IsTruncated and fs:IsTruncated()) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText(fs:GetText() or "", 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(true) end
+  return hit
 end
 
 ---------------------------------------------------------------------------

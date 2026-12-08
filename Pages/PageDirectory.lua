@@ -171,6 +171,7 @@ K:RegisterPage({
     d.currently:SetPoint("TOPLEFT", 0, -178)
     d.currently:SetMaxLines(3)
     d.currently:SetSpacing(2)
+    UI.HoverFullText(d.currently)
     d.consent = UI.Text(d, "", "Small", "text", PW)
     d.consent:SetPoint("TOPLEFT", 0, -236)
     d.consent:SetSpacing(2)
