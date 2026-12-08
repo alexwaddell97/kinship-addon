@@ -1,5 +1,30 @@
 # Kinship RP changelog
 
+## 1.5.0
+
+A new look: Kinship now wears the game's own window frame, in a colour you
+choose. This update adds a file, so restart the game rather than /reload.
+
+### Changed
+- Kinship now always uses the game's own window frame, with dark pages and
+  gold headings. The teal and cream style is gone.
+
+### Added
+- Settings > Look has a colour for Kinship's windows: your class colour,
+  Horde red, Alliance blue, a few others, or any colour from the game's
+  colour picker. It tints the metal frame, the stone behind it and the
+  accents. Default keeps the game's bronze. Players who chose a style before
+  are asked for a colour once.
+- A short "What's new" window the first time the addon opens after a big
+  update, listing the main changes. It's off unless you turn it on: the
+  colour question asks, and Settings > Guides has the switch.
+
+### Fixed
+- A long "Currently" that was cut off with "..." under a profile's name can
+  now be read in full: it's written out at the top of the About tab, and
+  hovering the cut-off line shows all of it. The same hover works in the
+  Directory.
+
 ## 1.4.19
 
 Roomier Currently and OOC fields, and a Roleplay tab that fits in with
