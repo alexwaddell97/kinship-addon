@@ -222,7 +222,7 @@ local function BuildPane()
     pane.edge.b:SetColor(unpack(t.chromeEdge))
     local skin = t.skin == "blizzard"
     pane.rock:SetShown(skin)
-    pane.rock:SetVertexColor(0.5, 0.5, 0.5, 0.85)
+    pane.rock:SetVertexColor(unpack(t.rock or UI.ROCK_TINT))
     if pane.inset then pane.inset:SetShown(skin) end
     pane.edge.b:SetShown(not (skin and pane.inset))
   end)
@@ -1035,8 +1035,9 @@ function CP:BuildTheirs()
     f.edge:SetColor(unpack(t.chromeEdge))
     f.edge:SetShown(not rim)
     if f.rim then f.rim:SetShown(rim) end
+    if f.rim then UI.Skin.Tint(f.rim, t.rimTint) end
     f.rock:SetShown(rim)
-    f.rock:SetVertexColor(0.5, 0.5, 0.5, 0.85)
+    f.rock:SetVertexColor(unpack(t.rock or UI.ROCK_TINT))
     f.close:ClearAllPoints()
     if rim then f.close:SetPoint("TOPRIGHT", -3, -3) else f.close:SetPoint("TOPRIGHT", -6, -6) end
   end)
