@@ -601,26 +601,43 @@ local function ColorRow(parent)
   return row
 end
 
+-- Blizzard (nil) is the default; "kinship" is the teal and cream style.
+local STYLES = {
+  { key = "blizzard", label = "Blizzard" },
+  { key = "kinship", label = "Kinship" },
+}
+local function CurrentStyle() return S().uiStyle == "kinship" and "kinship" or "blizzard" end
+local function SetStyle(key)
+  S().uiStyle = key == "kinship" and "kinship" or nil
+  UI:ApplyTheme()
+end
+
 local function BuildLook(host)
-  local m = UI.Modal(host, 540, 250, function() Look.asker:Done() end)
+  local m = UI.Modal(host, 540, 290, function() Look.asker:Done() end)
   Look.asker = m
   local card = m.card
   local head = UI.Section(card, Loc["Before you begin"])
   head:SetPoint("TOPLEFT", 21, -15)
-  local title = UI.Text(card, Loc["What colour should Kinship be?"], "Title", "text", 500)
+  local title = UI.Text(card, Loc["How should Kinship look?"], "Title", "text", 500)
   title:SetPoint("TOPLEFT", 20, -42)
   local sub = UI.Text(card, Loc["Pick one to see how it looks. You can change it later in Settings > Look."], "Small", "subtle", 500)
   sub:SetPoint("TOPLEFT", 20, -68)
   sub:SetSpacing(2)
 
+  local styleLabel = UI.Text(card, Loc["Style"], "Body", "text")
+  styleLabel:SetPoint("TOPLEFT", 20, -105)
+  m.style = UI.Segments(card, STYLES, 100, SetStyle)
+  m.style:SetPoint("TOPLEFT", 90, -100)
+  local colorLabel = UI.Text(card, Loc["Colour"], "Body", "text")
+  colorLabel:SetPoint("TOPLEFT", 20, -141)
   m.colors = ColorRow(card)
-  m.colors:SetPoint("TOPLEFT", 20, -100)
+  m.colors:SetPoint("TOPLEFT", 90, -138)
   -- What's new is off unless wanted; asked here, once.
   m.news = UI.Toggle(card, Loc["Show what's new after big updates"],
     Loc["A short note listing the main changes. You can change this in Settings > Guides."],
     function() return K.WhatsNew ~= nil and K.WhatsNew:Enabled() end,
     function(v) if K.WhatsNew then K.WhatsNew:SetEnabled(v) end end, 500, true)
-  m.news:SetPoint("TOPLEFT", 20, -140)
+  m.news:SetPoint("TOPLEFT", 20, -180)
 
   local go = UI.Button(card, Loc["Continue"], 120, 26)
   go:SetPoint("BOTTOMRIGHT", -16, 14)
@@ -642,20 +659,14 @@ function Look:NeedsAsking() return K.db ~= nil and not S().colorAsked end
 function Look:Ask(host, after)
   local m = self.asker or BuildLook(host)
   m.after = after
-  m.colors:Paint(); m.news:Refresh()
+  m.style:Select(CurrentStyle()); m.colors:Paint(); m.news:Refresh()
   m:Show()
 end
 
 K:RegisterSettings({ id = "look", title = Loc["Look"], order = 3,
     keywords = "theme style skin blizzard kinship teal cream colours color appearance window horde alliance faction class tint",
     build = function(card)
-  card:Segments(Loc["Style"], {
-    { key = "blizzard", label = "Blizzard" },
-    { key = "kinship", label = "Kinship" },
-  }, function() return S().uiStyle == "kinship" and "kinship" or "blizzard" end, function(key)
-    S().uiStyle = key == "kinship" and "kinship" or nil
-    UI:ApplyTheme()
-  end)
+  card:Segments(Loc["Style"], STYLES, CurrentStyle, SetStyle)
   card:Note(Loc["Blizzard matches the game's own windows. Kinship uses teal and gold with cream pages."])
   card.EndRow()
   local label = UI.Text(card, Loc["Colour"], "Body", "text")
