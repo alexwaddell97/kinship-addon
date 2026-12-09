@@ -1,5 +1,13 @@
 # Kinship RP changelog
 
+## 1.5.2
+
+The first-run look question asks for a style again. A /reload is enough.
+
+### Changed
+- The question new players see the first time Kinship opens now offers
+  Blizzard (selected) or the Kinship style, as well as a colour.
+
 ## 1.5.1
 
 The teal and cream Kinship style is back as an option. No files were
