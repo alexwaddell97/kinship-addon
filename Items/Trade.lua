@@ -7,9 +7,11 @@
 -- twice. A "received" that arrives late still settles the trade, and offers
 -- survive a /reload, so items are neither duplicated nor lost when a message
 -- goes astray.
---   itemOffer  giver -> recipient   { id, items = { { d = def, n, doc }, ... }, req }
---   itemReply  recipient -> giver   { id, ok, why }
---   itemDone   giver -> recipient   { id }   (stops the recipient repeating its answer)
+--   itemOffer       giver -> recipient   { id, items = { { d = def, n, doc }, ... }, req }
+--   itemOfferGroup  giver -> party/raid  { items, to = { [name key] = id } }  (the same
+--                   items for several people, one message; each reads its own id)
+--   itemReply       recipient -> giver   { id, ok, why }
+--   itemDone        giver -> recipient   { id }   (stops the recipient repeating its answer)
 
 local _, ns = ...
 local Loc = ns.L
@@ -20,7 +22,7 @@ local I = K.Items
 local Num = I.Num
 local T = { inc = {}, sent = {}, recv = {} }
 K.Trade = T
-K.Net:Gate({ "itemOffer", "itemReply", "itemDone" }, "inventory")
+K.Net:Gate({ "itemOffer", "itemOfferGroup", "itemReply", "itemDone" }, "inventory")
 
 local OFFER_WINDOW = 60     -- seconds the recipient has to answer
 local SENDER_TIMEOUT = 80   -- after this the giver's items are free again
@@ -103,7 +105,42 @@ local function Allowed()
   return #kept < SEND_LIMIT
 end
 
--- entries = { { id, n, slot }, ... }; opts = { src = "bag" | "stash:<id>", req, quiet }
+-- Check what's being given and build the message's copy of it. times = how
+-- many people get the lot (each one needs its own). Returns items, msgItems,
+-- or nil and a reason.
+local function Build(entries, src, times)
+  if type(entries) ~= "table" or #entries == 0 or #entries > MAX_ENTRIES then return nil, Loc["Choose something to give."] end
+  local items, msgItems = {}, {}
+  for _, e in ipairs(entries) do
+    local def = I:Get(e.id)
+    local n = math.floor(Num(e.n) or 0)
+    if not def or n < 1 then return nil, Loc["Choose something to give."] end
+    if SrcCount(src, e.id) - T:Reserved(src, e.id) < n * times then return nil, Loc["You don't have that many to give."] end
+    items[#items + 1] = { id = e.id, n = n, slot = e.slot }
+    local doc = def.documentId and K.Documents and K.Documents:Pack(def.documentId) or nil
+    msgItems[#msgItems + 1] = { d = I:Pack(e.id), n = n, doc = doc }
+  end
+  return items, msgItems
+end
+
+local function NewTid() return ("%d%06d"):format(Now(), math.random(0, 999999)) end
+
+-- Free the items again if no answer comes.
+local function Track(o)
+  C_Timer.After(SENDER_TIMEOUT, function()
+    if o.state == "pending" then
+      o.state = "expired"
+      if not o.quiet then T:Notify(o, "expired") end
+      K:Fire("TRADE", o)
+      K:Fire("INVENTORY")
+    end
+  end)
+end
+
+-- entries = { { id, n, slot }, ... }
+-- opts = { src = "bag" | "mint" | "stash:<id>", req, quiet, batch }
+-- batch: the caller paces its own sends (copies from links), so the
+-- per-minute limit for offers made by hand doesn't apply.
 -- Returns the offer, or nil and a reason.
 function T:Offer(target, entries, opts)
   opts = opts or {}
@@ -115,39 +152,68 @@ function T:Offer(target, entries, opts)
   if K:IsIgnored(target) then return nil, Loc["You're ignoring "] .. Short(target) .. "." end
   if not K.Net:Ready() then return nil, Loc["Kinship can't send messages right now."] end
   if self:PendingTo(target) then return nil, Loc["You're already waiting on "] .. Short(target) .. "." end
-  if not Allowed() then return nil, Loc["Slow down a little: too many offers in a minute."] end
-  if type(entries) ~= "table" or #entries == 0 or #entries > MAX_ENTRIES then return nil, Loc["Choose something to give."] end
+  if not opts.batch and not Allowed() then return nil, Loc["Slow down a little: too many offers in a minute."] end
+  local items, msgItems = Build(entries, src, 1)
+  if not items then return nil, msgItems end
 
-  local items, msgItems = {}, {}
-  for _, e in ipairs(entries) do
-    local def = I:Get(e.id)
-    local n = math.floor(Num(e.n) or 0)
-    if not def or n < 1 then return nil, Loc["Choose something to give."] end
-    if SrcCount(src, e.id) - self:Reserved(src, e.id) < n then return nil, Loc["You don't have that many to give."] end
-    items[#items + 1] = { id = e.id, n = n, slot = e.slot }
-    local doc = def.documentId and K.Documents and K.Documents:Pack(def.documentId) or nil
-    msgItems[#msgItems + 1] = { d = I:Pack(e.id), n = n, doc = doc }
-  end
-
-  local tid = ("%d%06d"):format(Now(), math.random(0, 999999))
+  local tid = NewTid()
   if not K.Net:Send("itemOffer", { id = tid, items = msgItems, req = opts.req }, "WHISPER", target) then
     return nil, Loc["The offer couldn't be sent."]
   end
-  self.sent[#self.sent + 1] = GetTime()
+  if not opts.batch then self.sent[#self.sent + 1] = GetTime() end
   local o = { id = tid, to = target, key = key, items = items, src = src, t = Now(), state = "pending",
               quiet = opts.quiet, req = opts.req }
   Outbox()[tid] = o
   K:Fire("TRADE", o)
   K:Fire("INVENTORY")
-  C_Timer.After(SENDER_TIMEOUT, function()
-    if o.state == "pending" then
-      o.state = "expired"
-      if not o.quiet then T:Notify(o, "expired") end
-      K:Fire("TRADE", o)
-      K:Fire("INVENTORY")
-    end
-  end)
+  Track(o)
   return o
+end
+
+-- The same items for several people in your party or raid: one offer each,
+-- all sent in a single group message. targets = { { name, key }, ... } (name
+-- is what to whisper, key its K.NameKey). People you're already waiting on,
+-- or ignoring, are skipped. opts = { src, quiet, group }.
+-- Returns { [key] = offer }, the skipped targets, or nil and a reason.
+function T:OfferGroup(targets, entries, opts)
+  opts = opts or {}
+  local src = opts.src or "bag"
+  if not IsInGroup() then return nil, Loc["You're not in a party or raid."] end
+  if not K.Net:Ready() then return nil, Loc["Kinship can't send messages right now."] end
+  local me = K.NameKey(K:MyName())
+  local people, skipped = {}, {}
+  for _, p in ipairs(type(targets) == "table" and targets or {}) do
+    if p.key and p.key ~= me and not K:IsIgnored(p.name) and not self:PendingTo(p.name) then
+      people[#people + 1] = p
+    else
+      skipped[#skipped + 1] = p
+    end
+  end
+  if #people == 0 then return {}, skipped end
+  local items, msgItems = Build(entries, src, #people)
+  if not items then return nil, msgItems end
+
+  local to, offers, used, now = {}, {}, {}, Now()
+  for _, p in ipairs(people) do
+    local tid = NewTid()
+    while used[tid] or Outbox()[tid] do tid = NewTid() end
+    used[tid] = true
+    local mine = {}
+    for i, e in ipairs(items) do mine[i] = { id = e.id, n = e.n } end
+    to[p.key] = tid
+    offers[p.key] = { id = tid, to = p.name, key = p.key, items = mine, src = src, t = now, state = "pending",
+                      quiet = opts.quiet, group = opts.group }
+  end
+  if not K.Net:Send("itemOfferGroup", { items = msgItems, to = to }, IsInRaid() and "RAID" or "PARTY") then
+    return nil, Loc["The offer couldn't be sent."]
+  end
+  for _, o in pairs(offers) do
+    Outbox()[o.id] = o
+    Track(o)
+  end
+  K:Fire("TRADE")
+  K:Fire("INVENTORY")
+  return offers, skipped
 end
 
 local function Describe(o)
@@ -198,6 +264,7 @@ K.Net:On("itemReply", function(msg, sender)
   elseif o.state == "pending" or o.state == "expired" then
     o.state = "declined"
     local why = type(msg.why) == "string" and REASONS[msg.why] and msg.why or "declined"
+    o.why = why
     if not o.quiet then T:Notify(o, why) end
     if StashId(o.src) and K.Stashes then K.Stashes:TakeFailed(o, why) end
     K:Fire("TRADE", o)
@@ -291,8 +358,9 @@ K.Net:On("itemDone", function(msg, sender)
   if r then r.done = true end
 end)
 
-K.Net:On("itemOffer", function(msg, sender, channel)
-  if channel ~= "WHISPER" or type(msg.id) ~= "string" or #msg.id > 40 then return end
+-- An offer for you, whether it came on its own or in a group message.
+local function TakeOffer(msg, sender)
+  if type(msg.id) ~= "string" or #msg.id > 40 then return end
   if not Safe(sender) or K:IsIgnored(sender) then return end
   local from = K.NameKey(sender)
   if not from then return end
@@ -321,6 +389,13 @@ K.Net:On("itemOffer", function(msg, sender, channel)
   if req and K.Stashes and K.Stashes:ExpectsTake(sender, req) then
     T:Accept(key)
     K.Stashes:Received(sender, req, r)
+    return
+  end
+  -- A copy you asked for from someone's item link: the same.
+  local IL = K.ItemLinks
+  if req and IL and IL.ExpectsCopy and IL:ExpectsCopy(sender, req, entries) then
+    T:Accept(key)
+    IL:CopyReceived(sender, req, r)
     return
   end
   -- Kinship items from a trade that just went through, as the trade window showed them
@@ -369,6 +444,19 @@ K.Net:On("itemOffer", function(msg, sender, channel)
     onClick = function() T:ShowOffer(key) end,
     actions = { { label = "Decline", fn = function() T:Decline(key) end }, { label = "Accept", fn = function() T:Accept(key) end } },
   })
+end
+
+K.Net:On("itemOffer", function(msg, sender, channel)
+  if channel ~= "WHISPER" then return end
+  TakeOffer(msg, sender)
+end)
+
+-- Handed out to a party or raid: only the part addressed to you counts.
+K.Net:On("itemOfferGroup", function(msg, sender, channel)
+  if (channel ~= "PARTY" and channel ~= "RAID") or type(msg.to) ~= "table" then return end
+  local tid = msg.to[K.NameKey(K:MyName()) or ""]
+  if type(tid) ~= "string" then return end
+  TakeOffer({ id = tid, items = msg.items }, sender)
 end)
 
 ---------------------------------------------------------------------------
@@ -447,15 +535,35 @@ function T:BuildGive()
   local f = UI.Window("KinshipRPGive", Loc["Give an item"], GW, GH)
   f:SetFrameStrata("DIALOG")
   self.give = f
-  f.to = UI.Field(f, Loc["To"], 220, 60, nil, "desk")
+  f.to = UI.Field(f, Loc["To"], 200, 60, nil, "desk")
   f.to:SetPoint("TOPLEFT", 18, -46)
   K.Suggest(f.to.edit)   -- names you know, as you type
-  f.toTarget = UI.Button(f, Loc["My target"], 96, 23)
-  f.toTarget:SetPoint("TOPLEFT", 248, -60)
+  f.toTarget = UI.Button(f, Loc["My target"], 68, 23)
+  f.toTarget:SetPoint("TOPLEFT", 226, -60)
   f.toTarget:SetScript("OnClick", function()
     local n = TargetName("target")
-    if n and UnitIsPlayer("target") then f.to.edit:SetText(n) else I.Error(Loc["Target a player first."]) end
+    if n and UnitIsPlayer("target") then
+      f.group = nil
+      f.to.edit:SetText(n)
+      T:RefreshGive()
+    else
+      I.Error(Loc["Target a player first."])
+    end
   end)
+  -- Everyone in your party or raid at once (GroupGive.lua)
+  f.toGroup = UI.Button(f, Loc["My group"], 68, 23)
+  f.toGroup:SetPoint("LEFT", f.toTarget, "RIGHT", 4, 0)
+  f.toGroup:SetScript("OnClick", function()
+    if not f.group and not IsInGroup() then I.Error(Loc["You're not in a party or raid."]) return end
+    f.group = not f.group or nil
+    T:RefreshGive()
+  end)
+  UI.Tooltip(f.toGroup, Loc["Give to group"], Loc["Offer it to everyone in your party or raid who has Kinship. "
+    .. "Each person gets the amount you choose, and accepts or declines it."])
+  f.groupText = UI.Text(f, "", "Body", "deskText", 200)
+  f.groupText:SetPoint("TOPLEFT", 19, -65)
+  f.groupText:SetWordWrap(false)
+  f.groupText:Hide()
 
   local sec = UI.Section(f, Loc["From your bags"], true)
   sec:SetPoint("TOPLEFT", 25, -104)
@@ -504,6 +612,14 @@ function T:BuildGive()
   f.offer:SetScript("OnClick", function()
     local s = f.slot and I:Slot(f.slot)
     if not s then I.Error(Loc["Choose an item to give."]) return end
+    if f.group and K.GroupGive then
+      local run, why = K.GroupGive:Start({ { id = s.def, n = f.n or 1 } }, "bag")
+      if not run then I.Error(why) return end
+      f.run = run
+      if SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
+      T:RefreshGive()
+      return
+    end
     local o, err = T:Offer(f.to.edit:GetText(), { { id = s.def, n = f.n or 1, slot = f.slot } })
     if not o then I.Error(err) return end
     f.waiting = o
@@ -512,13 +628,14 @@ function T:BuildGive()
   end)
   f.dots = 0
   f:HookScript("OnUpdate", function(self, elapsed)
-    if not self.waiting or self.waiting.state ~= "pending" then return end
+    if self.group or not self.waiting or self.waiting.state ~= "pending" then return end
     self.dots = (self.dots or 0) + elapsed
     local n = math.floor(self.dots * 2) % 4
     self.status:SetText(Loc["Waiting for "] .. Short(self.waiting.to) .. string.rep(".", n))
   end)
   K:On("TRADE", function() if f:IsShown() then T:RefreshGive() end end)
   K:On("INVENTORY", function() if f:IsShown() then T:RefreshGive() end end)
+  K:On("GROUPGIVE", function() if f:IsShown() then T:RefreshGive() end end)
   return f
 end
 
@@ -564,6 +681,27 @@ function T:RefreshGive()
   end
   f.minus:SetShown(def ~= nil)
   f.plus:SetShown(def ~= nil)
+
+  local GG = K.GroupGive
+  if f.group and not (GG and IsInGroup()) then f.group = nil end
+  local group = f.group and true or false
+  f.to.edit:SetShown(not group)
+  f.groupText:SetShown(group)
+  if group then f.groupText:SetText(GG:Who()) end
+  f.toGroup:SetText(group and Loc["One person"] or Loc["My group"])
+  f.offer:SetText(group and Loc["Offer to all"] or Loc["Offer"])
+  if group then
+    local running = GG:Busy()
+    f.offer:SetEnabled(def ~= nil and not running and I:Available(s.def) >= 1)
+    local run = f.run
+    if run and run == GG.run then
+      f.status:SetText(GG:Status(run))
+    else
+      f.status:SetText(Loc["Everyone with Kinship is asked to accept it."])
+    end
+    return
+  end
+
   local waiting = f.waiting and f.waiting.state == "pending"
   f.offer:SetEnabled(def ~= nil and not waiting and I:Available(s.def) >= 1)
   if not waiting then
@@ -578,7 +716,7 @@ end
 function T:OpenGive(name, slot)
   local f = self:BuildGive()
   if f.waiting and f.waiting.state ~= "pending" then f.waiting = nil end
-  if name and not f.waiting then f.to.edit:SetText(name) end
+  if name and not f.waiting then f.to.edit:SetText(name); f.group = nil end
   if slot then f.slot, f.n = slot, 1 end
   f:Show()
   f:Raise()

@@ -155,6 +155,9 @@ function I.Sanitize(raw)
     stack = stack, consume = raw.consume == true or nil, documentId = doc,
     wear = I.WEAR_LABEL[raw.wear or ""] and raw.wear or nil,
     creator = Cut(raw.creator, I.MAX.creator), created = Num(raw.created), edited = Num(raw.edited),
+    -- Copies from your chat links (ItemLinks.lua): nil = anyone may take one,
+    -- "ask" = you're asked each time, "off" = none.
+    copies = (raw.copies == "ask" or raw.copies == "off") and raw.copies or nil,
   }
 end
 

@@ -396,6 +396,28 @@ local function DocMenu(owner, tab)
   end)
 end
 
+-- Who can get a copy from your chat links (Items/ItemLinks.lua)
+local COPY_CHOICES = {
+  { key = nil, label = Loc["Anyone can get a copy"], short = Loc["Link copies: allowed"] },
+  { key = "ask", label = Loc["Ask me each time"], short = Loc["Link copies: ask me"] },
+  { key = "off", label = Loc["No copies"], short = Loc["Link copies: off"] },
+}
+
+local function CopyChoice(def)
+  for _, o in ipairs(COPY_CHOICES) do if def and def.copies == o.key then return o end end
+  return COPY_CHOICES[1]
+end
+
+-- Give to group: off while a hand-out runs, or when you're not in a group.
+local function GroupButton(tab)
+  local b = tab.ed and tab.ed.group
+  if not b then return end
+  local GG = K.GroupGive
+  local busy = GG and GG:Busy()
+  b:SetText(busy and Loc["Handing out..."] or Loc["Give to group"])
+  b:SetEnabled(GG ~= nil and not busy and IsInGroup() and tab.selected ~= nil)
+end
+
 local function BuildWorkshop(tab, c)
   tab.page = c
   tab.make = 1
@@ -449,6 +471,19 @@ local function BuildWorkshop(tab, c)
     if tab.selected then I:DeleteDesign(tab.selected); tab.selected = nil; Refresh() end
   end)
   UI.Tooltip(ed.del, Loc["Delete design"], Loc["Copies already made, by you or anyone you gave them to, are kept."])
+  ed.copies = UI.Button(ed, "", 140, 22)
+  ed.copies:SetPoint("RIGHT", ed.del, "LEFT", -6, 0)
+  ed.copies:SetScript("OnClick", function(self)
+    UI.Menu(self, function(root)
+      root:CreateTitle(Loc["Copies from your chat links"])
+      local def = tab.selected and K.db.itemDefs[tab.selected]
+      for _, o in ipairs(COPY_CHOICES) do
+        root:CreateRadio(o.label, function() return CopyChoice(def) == o end, function() SaveField(tab, "copies", o.key) end)
+      end
+    end)
+  end)
+  UI.Tooltip(ed.copies, Loc["Copies from your chat links"], Loc["When you link this item in chat, other Kinship users "
+    .. "can click Get a copy. A new copy is made for them, so your bags don't change. One copy per person a day."])
 
   ed.icon = I.NewSlot(ed, CELL)
   ed.icon:SetPoint("TOPLEFT", 16, -42)
@@ -529,8 +564,29 @@ local function BuildWorkshop(tab, c)
   ed.doc:SetScript("OnClick", function(self) DocMenu(self, tab) end)
   UI.Tooltip(ed.doc, Loc["Writing"], Loc["Attach one of your documents. Whoever holds the item can read it, and it travels with the item."])
 
-  ed.have = UI.Text(ed, "", "Small", "subtle", 180)
-  ed.have:SetPoint("BOTTOMLEFT", 17, 20)
+  ed.group = UI.Button(ed, Loc["Give to group"], 120, 26)
+  ed.group:SetPoint("BOTTOMLEFT", 16, 12)
+  ed.group:SetScript("OnClick", function()
+    local def = tab.selected and K.db.itemDefs[tab.selected]
+    if not (def and K.GroupGive) then return end
+    local run, why = K.GroupGive:Start({ { id = def.id, n = tab.make or 1 } }, "mint")
+    if not run then I.Error(why) return end
+    if SOUNDKIT and SOUNDKIT.IG_BACKPACK_CLOSE then PlaySound(SOUNDKIT.IG_BACKPACK_CLOSE) end
+    GroupButton(tab)
+  end)
+  ed.group:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(Loc["Give to group"], 1, 0.82, 0)
+    GameTooltip:AddLine((Loc["Offers %d to each Kinship user in your party or raid. New copies are made for them, "
+      .. "so your bags don't change. Each person accepts or declines, and you get a summary in chat."]):format(tab.make or 1),
+      1, 1, 1, true)
+    local GG = K.GroupGive
+    if GG and GG:Busy() then GameTooltip:AddLine(GG:Status(GG.run), 0.55, 0.80, 1, true)
+    elseif not IsInGroup() then GameTooltip:AddLine(Loc["You're not in a party or raid."], 1, 0.25, 0.2, true) end
+    GameTooltip:Show()
+  end)
+  ed.group:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  K:On("GROUPGIVE", function() if tab:IsVisible() then GroupButton(tab) end end)
   ed.go = UI.Button(ed, Loc["Put in bags"], 110, 26)
   ed.go:SetPoint("BOTTOMRIGHT", -16, 12)
   ed.go:SetScript("OnClick", function()
@@ -603,7 +659,10 @@ local function RefreshWorkshop(tab)
   ed.quality:Select(def.quality)
   ed.consume:Refresh()
   local edited = def.edited and (Loc["  ·  edited "] .. UI.Ago(def.edited)) or ""
-  ed.by:SetText(Loc["Your design"] .. edited)
+  local n, free = I:CountOf(def.id), I:FreeSlots()
+  local have = (n > 0 and (Loc["You carry %d."]):format(n) or Loc["You carry none."]) .. (free == 0 and Loc["  Bags full."] or "")
+  ed.by:SetText(Loc["Your design"] .. edited .. "  ·  " .. have)
+  ed.copies:SetText(CopyChoice(def).short)
 
   local doc = def.documentId and K.Documents and K.Documents:Get(def.documentId)
   ed.doc:SetText(doc and UI.Escape(K.Documents.Title(doc)) or (def.documentId and Loc["A missing document"] or Loc["None"]))
@@ -614,8 +673,7 @@ local function RefreshWorkshop(tab)
   ed.count:SetText(tab.make)
   ed.minus:SetEnabled(tab.make > 1)
   ed.plus:SetEnabled(tab.make < MAKE_MAX)
-  local n, free = I:CountOf(def.id), I:FreeSlots()
-  ed.have:SetText((n > 0 and (Loc["You carry %d."]):format(n) or Loc["You carry none."]) .. (free == 0 and Loc["  Bags full."] or ""))
+  GroupButton(tab)
 end
 
 ---------------------------------------------------------------------------

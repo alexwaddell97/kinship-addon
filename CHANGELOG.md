@@ -1,5 +1,26 @@
 # Kinship RP changelog
 
+## Unreleased
+
+This update adds a file, so restart the game rather than /reload.
+
+### Added
+- Get a copy from a chat link. When you link an item you designed, other
+  Kinship users can click the link and then Get a copy. One new copy goes
+  straight into their bags, and nothing leaves yours. Each design has a
+  "Link copies" setting in the Workshop: allowed (the default), ask me each
+  time, or off. Each person can get one copy of a design a day, and a burst
+  of requests is sent a couple of seconds apart. Items made by someone else
+  can't be copied this way.
+- Give to group. In the Workshop, Give to group offers the chosen number of
+  new copies of your design to every Kinship user in your party or raid. In
+  the Give window, My group does the same with an item from your bags. Each
+  person accepts or declines as usual, and you get a summary in chat of who
+  took it, who turned it down, who had no room, who didn't answer, who has
+  no Kinship and who is offline.
+- Both sides need this version. Group members on an older version are
+  listed with those who have no Kinship.
+
 ## 1.5.2
 
 The first-run look question asks for a style again. A /reload is enough.

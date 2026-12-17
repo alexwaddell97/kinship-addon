@@ -68,6 +68,7 @@ Items\Items.lua
 Items\Wardrobe.lua
 Items\Documents.lua
 Items\Trade.lua
+Items\GroupGive.lua
 Items\TradeWindow.lua
 Items\Vault.lua
 Items\Stashes.lua
