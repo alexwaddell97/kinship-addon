@@ -15,7 +15,9 @@ local I = K.Items
 local W = {}
 K.Worn = W
 
-local DESC_MAX = 140   -- characters of each worn item's description that travel
+-- Bytes of each worn item's description that travel. Ten slots at this
+-- length stay under the 6000 that 1.5.2 and older accept for the lot.
+local DESC_MAX = 400
 
 -- What you have on: [slot key] = { def = item id }
 function W:Table()
@@ -292,6 +294,13 @@ local function Flat(s, max)
   return strtrim(I.Cut(s, max))
 end
 
+-- A description to send; "..." marks one that was too long to send whole.
+local function FlatDesc(s)
+  local full = strtrim((tostring(s or ""):gsub("[\r\n~]", " ")))
+  if #full <= DESC_MAX then return full end
+  return strtrim(I.Cut(full, DESC_MAX - 3)) .. "..."
+end
+
 local function IconName(icon)
   if type(icon) == "number" then return tostring(icon) end
   icon = tostring(icon or "")
@@ -304,7 +313,7 @@ function W.Encode()
     local def = W:In(w.key)
     if def then
       lines[#lines + 1] = ("%s~%d~%s~%s~%s"):format(w.key, def.quality or 1, IconName(def.icon), Flat(def.name, I.MAX.name),
-        Flat(def.description, DESC_MAX))
+        FlatDesc(def.description))
     end
   end
   return #lines > 0 and table.concat(lines, "\n") or nil
@@ -312,7 +321,7 @@ end
 
 -- Another player's worn items, as tooltip-ready designs: [slot] = def
 function W.Decode(text)
-  if type(text) ~= "string" or text == "" or #text > 6000 then return nil end
+  if type(text) ~= "string" or text == "" or #text > 8000 then return nil end
   local out, n = {}, 0
   for line in text:gmatch("[^\n]+") do
     local slot, q, icon, name, desc = line:match("^([%a%d]+)~(%d)~([^~]*)~([^~]+)~(.*)$")
@@ -320,7 +329,7 @@ function W.Decode(text)
       local num = tonumber(icon)
       out[slot] = { id = "worn:" .. slot, name = strtrim(I.Cut(UI.Clean(name), I.MAX.name)),
         icon = I.IconTexture(num or (icon ~= "" and ("Interface\\Icons\\" .. icon)) or nil),
-        quality = math.max(0, math.min(5, tonumber(q) or 1)), description = I.Cut(UI.Clean(desc), DESC_MAX),
+        quality = math.max(0, math.min(5, tonumber(q) or 1)), description = I.Cut(UI.Clean(desc), I.MAX.description),
         stack = 1, useText = "", flavor = "", creator = "", wear = slot }
       n = n + 1
       if n >= #I.WEAR then break end
