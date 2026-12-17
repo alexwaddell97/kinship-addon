@@ -1,8 +1,9 @@
 # Kinship RP changelog
 
-## Unreleased
+## 1.5.3
 
-This update adds a file, so restart the game rather than /reload.
+Get copies of items from chat links, and give an item to your whole group
+at once. This update adds a file, so restart the game rather than /reload.
 
 ### Added
 - Get a copy from a chat link. When you link an item you designed, other
@@ -20,6 +21,11 @@ This update adds a file, so restart the game rather than /reload.
   no Kinship and who is offline.
 - Both sides need this version. Group members on an older version are
   listed with those who have no Kinship.
+
+### Fixed
+- Worn items in someone's profile showed only the first 140 characters of
+  their description. Up to 400 now travel, with "..." when there's more.
+  Both players need this version to see the longer text.
 
 ## 1.5.2
 
