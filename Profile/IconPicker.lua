@@ -77,6 +77,13 @@ end
 local NAMES = "\n" .. (ns.ICON_NAMES or "")
 ns.ICON_NAMES = nil
 
+-- Some names in the list carry IDs past what the game takes for a texture
+-- (2^31 and up), and SetTexture errors on them.
+local MAX_ID = 2147483647
+local function GoodId(n)
+  return type(n) == "number" and n > 0 and n <= MAX_ID and n == math.floor(n)
+end
+
 -- The icon's name, or nil if it isn't in the list.
 function IP.NameOf(id)
   if type(id) ~= "number" then return nil end
@@ -103,7 +110,8 @@ function IP.IdOf(name)
     local ls = s
     while ls > 1 and NAMES:byte(ls - 1) ~= 10 do ls = ls - 1 end
     local id = NAMES:sub(ls, s - 1):match("^(%d+)$")
-    if id then return tonumber(id) end
+    id = tonumber(id)
+    if GoodId(id) then return id end
     if e >= #NAMES then return nil end
     pos = e
   end
@@ -131,7 +139,7 @@ function IP.Search(query, set)
       ok = name:find(words[i], 1, true)
     end
     id = tonumber(id)
-    if ok and id and (not set or set[id]) then out[#out + 1] = id end
+    if ok and GoodId(id) and (not set or set[id]) then out[#out + 1] = id end
   end
   return out
 end
@@ -154,7 +162,7 @@ local function Resolve(text)
   text = strtrim(text or "")
   if text == "" then return nil end
   local n = tonumber(text)
-  if n then return (n > 0 and n == math.floor(n)) and n or nil end
+  if n then return GoodId(n) and n or nil end
   local name = text:match("^[Ii][Nn][Tt][Ee][Rr][Ff][Aa][Cc][Ee]\\[Ii][Cc][Oo][Nn][Ss]\\([%w_%-]+)$") or text:match("^([%w_%-]+)$")
   if not name then return nil end
   local known = IP.IdOf(name)
@@ -333,7 +341,7 @@ function IP:Render()
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", col * CELL + 1, -(row * CELL) - 1)
       b.value = v
-      b.icon:SetTexture(v)
+      if not pcall(b.icon.SetTexture, b.icon, v) then b.icon:SetTexture(QUESTION) end
       b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       b.selected = Same(v, self.selected)
       b:Paint()
@@ -393,7 +401,7 @@ function IP:SetFilter(key)
   if q then
     local n = tonumber(q)
     if n then
-      items = (n > 0 and n == math.floor(n)) and { n } or {}
+      items = GoodId(n) and { n } or {}
     else
       items = IP.Search(q, self:FilterSet(key, items))
     end
@@ -421,7 +429,7 @@ function IP:ShowPreview(icon)
   local f = self.frame
   local shown = icon
   if shown == nil then shown = self.selected end
-  self.preview.icon:SetTexture(shown or QUESTION)
+  if not pcall(self.preview.icon.SetTexture, self.preview.icon, shown or QUESTION) then self.preview.icon:SetTexture(QUESTION) end
   self.preview.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   self.preview.icon:SetAlpha(shown and 1 or 0.4)
   f.selName:SetText(Describe(shown))
