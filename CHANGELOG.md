@@ -1,5 +1,19 @@
 # Kinship RP changelog
 
+## 1.5.4
+
+Fixes Lua errors in open-world PvP and lets you hide Kinship's boxes at the
+mailbox. No files were added, so a /reload is enough.
+
+### Added
+- Settings > Letters can turn off Kinship's boxes at the mailbox: the
+  Kinship letters box beside the mail window and Keep it beside an open
+  mail. The box still shows while you have letters waiting to be posted.
+
+### Fixed
+- Lua errors in combat, such as open-world PvP, from Kinship's roleplay
+  names on nameplates.
+
 ## 1.5.3
 
 Get copies of items from chat links, and give an item to your whole group
