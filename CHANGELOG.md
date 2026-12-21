@@ -1,5 +1,15 @@
 # Kinship RP changelog
 
+## 1.5.5
+
+Fixes Lua errors when searching the icon picker. No files were added, so a
+/reload is enough.
+
+### Fixed
+- Searching the icon picker (for example "orc") no longer throws Lua
+  errors. Some icons in the name list have IDs the game can't show, and
+  they're now left out.
+
 ## 1.5.4
 
 Fixes Lua errors in open-world PvP and lets you hide Kinship's boxes at the
