@@ -731,6 +731,13 @@ K:RegisterSettings({ id = "letters", title = Loc["Letters"], order = 30, build =
     get = function() return S().lettersFrom == "kin" end,
     set = function(v) S().lettersFrom = v and "kin" or "anyone" end,
   })
+  card:Toggle(Loc["Show Kinship's boxes at the mailbox"], Loc["The Kinship letters box beside the mail window, and Keep it beside an open mail. When off, the box only shows while you have letters waiting to be posted."], {
+    get = function() return S().mailBoxes ~= false end,
+    set = function(v)
+      S().mailBoxes = v
+      if K.Post and K.Post.ApplyBoxes then K.Try("post boxes", K.Post.ApplyBoxes, K.Post) end
+    end,
+  })
 end })
 
 -- The game's Key Bindings, opened where Kinship's keys are (AddOns > Kinship RP).

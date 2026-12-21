@@ -505,10 +505,24 @@ function P:KeepCard()
   return f
 end
 
+-- Kinship's boxes beside the mail window can be turned off (Settings >
+-- Letters). The mailbox card still shows while letters wait to be posted,
+-- since it's the only way to post them.
+function P:BoxesOn() return not (K.db and K.db.settings.mailBoxes == false) end
+function P:CardWanted() return self:BoxesOn() or #L:Outbox() > 0 end
+
+-- Show or hide the boxes after the setting changes.
+function P:ApplyBoxes()
+  local om = rawget(_G, "OpenMailFrame")
+  if self.card then self.card:SetShown(self.open and self:CardWanted() and not (om and om:IsShown())) end
+  K.Try("post keep", self.PaintKeep, self)
+  if self.card and self.card:IsShown() then self:Paint() end
+end
+
 -- Beside an ordinary mail: keep it, or open the copy you kept
 function P:PaintKeep()
   local om = rawget(_G, "OpenMailFrame")
-  local m = om and om:IsShown() and self:OpenMail()
+  local m = om and om:IsShown() and self:BoxesOn() and self:OpenMail()
   if not m then
     if self.keep then self.keep:Hide() end
     return
@@ -794,12 +808,12 @@ ev:SetScript("OnEvent", function(_, event)
         om:HookScript("OnHide", function()
           if P.sheet then P.sheet:Hide() end
           if P.keep then P.keep:Hide() end
-          if P.card and P.open then P.card:Show(); P:Paint() end
+          if P.card and P.open and P:CardWanted() then P.card:Show(); P:Paint() end
         end)
       end
     end
     local f = K.Try("post card", P.Build, P) and P.card
-    if f then f:Show() end
+    if f and P:CardWanted() then f:Show() end
     P:Paint()
     local waiting = #L:Outbox()
     if waiting > 0 then
