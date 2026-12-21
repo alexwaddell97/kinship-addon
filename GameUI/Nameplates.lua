@@ -257,10 +257,15 @@ end
 
 -- The plate's own name, faded while "(Name)" stands in for it. A plate that
 -- sets its name's alpha again (EllesmereUI's, say) is faded straight back.
+-- In combat the game can pass a secret alpha, which can't be compared; and
+-- this runs inside the plate's own update, so it must never raise an error.
+local function FadeBack(self, a)
+  if self.kinHide and Safe(a) and type(a) == "number" and a > 0 then pcall(self.SetAlpha, self, 0) end
+end
 local function Fade(fs)
   if not fs.kinHooked then
     fs.kinHooked = true
-    hooksecurefunc(fs, "SetAlpha", function(self, a) if self.kinHide and a > 0 then self:SetAlpha(0) end end)
+    hooksecurefunc(fs, "SetAlpha", function(self, a) pcall(FadeBack, self, a) end)
   end
   fs.kinHide = true
   pcall(fs.SetAlpha, fs, 0)
