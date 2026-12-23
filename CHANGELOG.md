@@ -1,5 +1,63 @@
 # Kinship RP changelog
 
+## 1.5.6
+
+A new first page, clearer pages throughout, and saved profiles that keep their
+details. This update adds a file, so restart the game rather than /reload.
+
+### Added
+- Overview, a new first page. It has your status and "Currently" ready to
+  change, the people around you with anyone in character or looking for
+  roleplay at the top, and what's waiting for you: unread letters, quests
+  and gatherings. It also suggests one part of your profile to fill in at a
+  time, which you can close.
+- Tab moves to the next box in every form, and Shift+Tab goes back.
+- Settings has a "Jump to a section" button.
+
+### Fixed
+- Saved profiles kept losing their details. Mousing over someone in a new
+  session wiped their description, history, age and more until you opened
+  their profile again.
+- Lua errors in open-world PvP when targeting or mousing over players. The
+  game hides their details in a fight, and Kinship no longer trips over it.
+  The same fix covers the guild list, trading, companions, dice, parleys,
+  effects and quests.
+- Letters, documents, items, quests and effects written in Russian or with
+  accented letters are no longer cut short. The box counted letters but
+  saving counted bytes, so a full page in Russian lost about half its text.
+  A long letter in Russian now takes more mails to post. Players on an older
+  version still see long text cut short until they update.
+- Searching for people, items and settings, and answering quest riddles,
+  ignores capitals in Russian and accented letters too. Settings search
+  finds Russian words; before, it ignored them.
+- Settings search lists the setting named for what you typed first. Typing
+  "nameplate" used to put a setting about typing at the top.
+- A "Currently" that starts or ends with a digit no longer loses it in the
+  tooltip.
+- Links to your own items work when the name is long and not in English.
+- The letter count on the profile page no longer runs into the formatting
+  buttons.
+- A profile that arrived incomplete could stop the Directory from showing
+  it.
+
+### Changed
+- Directory rows show whether someone is in character or looking for
+  roleplay in words, and what they're currently doing. The addon they use
+  is now a small note beside the time.
+- Kinship fetches someone's whole profile when you keep them targeted for a
+  couple of seconds, or pick them in the Directory while they're online.
+  Before, only opening their profile did.
+- The Directory preview shows race, class and the start of their
+  description, and leaves out what they haven't filled in.
+- The Directory and the Chronicle open with the first entry selected rather
+  than an empty page.
+- Removing a Chronicle entry, a quest, a glance, a gathering or a Warfront
+  record asks first.
+- A list that's empty because of a filter or a search says so.
+- Bonds on the Kin page are plain text. Click one to change it.
+- The Directory redraws once when many profiles arrive together, so it's
+  smoother in a crowd.
+
 ## 1.5.5
 
 Fixes Lua errors when searching the icon picker. No files were added, so a
