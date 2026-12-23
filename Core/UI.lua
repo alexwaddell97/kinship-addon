@@ -1380,6 +1380,7 @@ end
 -- backdrop or the close button calls onClose.
 function UI.Modal(parent, w, h, onClose)
   local ov = CreateFrame("Frame", nil, parent)
+  ov.isModal = true
   ov:SetAllPoints()
   ov:SetFrameLevel(parent:GetFrameLevel() + 30)
   ov:EnableMouse(true)
@@ -1555,6 +1556,47 @@ local function StyleInput(box, edit, style)
   end
 end
 
+-- Tab goes to the next field in the same window (Shift+Tab to the one before),
+-- in the order they were made. An open dialog keeps Tab to its own fields.
+local fields = {}
+local function FieldScope(f)
+  local p = f:GetParent()
+  while p and not p.isModal and p:GetParent() and p:GetParent() ~= UIParent do p = p:GetParent() end
+  return p
+end
+
+-- Scroll whatever the field sits in until all of it shows.
+local function Reveal(f)
+  local sf = f:GetParent()
+  while sf and not sf.SetVerticalScroll do sf = sf:GetParent() end
+  if not sf then return end
+  local top, bottom, sTop, sBottom = f:GetTop(), f:GetBottom(), sf:GetTop(), sf:GetBottom()
+  if not (top and bottom and sTop and sBottom) then return end
+  local by = bottom < sBottom and sBottom - bottom + 8 or (top > sTop and sTop - top - 20) or 0
+  if by ~= 0 then sf:SetVerticalScroll(math.max(0, math.min(sf:GetVerticalScrollRange(), sf:GetVerticalScroll() + by))) end
+end
+
+local function NextField(eb)
+  if eb.tabHeld and eb.tabHeld() then return end   -- Tab is picking a suggested name
+  local scope, list, at = FieldScope(eb), {}, nil
+  for _, f in ipairs(fields) do
+    if f == eb or (f:IsVisible() and f:IsEnabled() and FieldScope(f) == scope) then
+      list[#list + 1] = f
+      if f == eb then at = #list end
+    end
+  end
+  if not at or #list < 2 then return end
+  local to = list[(at - 1 + (IsShiftKeyDown() and -1 or 1)) % #list + 1]
+  to:SetFocus()
+  Reveal(to.fieldBox or to)
+end
+
+local function AddField(eb, box)
+  eb.fieldBox = box
+  fields[#fields + 1] = eb
+  eb:SetScript("OnTabPressed", NextField)
+end
+
 function UI.Edit(parent, w, h, style, maxLetters)
   local eb = CreateFrame("EditBox", nil, parent)
   eb:SetSize(w, h or 24)
@@ -1564,6 +1606,7 @@ function UI.Edit(parent, w, h, style, maxLetters)
   eb:SetMaxLetters(maxLetters or 60)
   eb:SetScript("OnEscapePressed", eb.ClearFocus)
   eb:SetScript("OnEnterPressed", eb.ClearFocus)
+  AddField(eb)
   StyleInput(eb, eb, style)
   return eb
 end
@@ -1612,6 +1655,7 @@ function UI.TextArea(parent, w, h, maxLetters, onChange, style)
   eb:SetWidth(w - 26)
   eb:SetMaxLetters(maxLetters or 4000)
   eb:SetScript("OnEscapePressed", eb.ClearFocus)
+  AddField(eb, box)
   eb:SetScript("OnTextChanged", function(self, user)
     if ScrollingEdit_OnTextChanged then pcall(ScrollingEdit_OnTextChanged, self, sf) end
     if user and onChange then onChange(self:GetText()) end

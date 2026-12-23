@@ -167,6 +167,7 @@ function K.Suggest(edit, onPick, up)
     elseif key == "UP" then list:Select(((list.sel or 2) - 2) % n + 1) end
   end)
   edit:HookScript("OnTabPressed", function() if list:IsShown() then list:Pick() end end)
+  edit.tabHeld = function() return list:IsShown() end
   -- Enter picks the highlighted name, before the box does whatever Enter does
   local enter = edit:GetScript("OnEnterPressed")
   edit:SetScript("OnEnterPressed", function(self, ...)

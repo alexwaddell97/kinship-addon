@@ -520,10 +520,6 @@ local function BuildWrite(tab)
     end)
     r.pin:SetPoint("RIGHT", 0, 0)
     r.edit:SetScript("OnTextChanged", function(_, user) if user then tab:ReadObjectives(); changed() end end)
-    r.edit:SetScript("OnTabPressed", function()
-      local nxt = tab.objectives[i + 1]
-      if nxt and nxt:IsShown() then nxt.edit:SetFocus() end
-    end)
     UI:OnTheme(function(t) r.dot:SetVertexColor(t.subtle[1], t.subtle[2], t.subtle[3], 0.6) end)
     tab.objectives[i] = r
   end
