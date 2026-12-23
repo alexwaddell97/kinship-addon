@@ -417,6 +417,22 @@ K:RegisterPage({
     c.found = UI.Text(c, "", "Small", "deskSubtle", 360)
     c.found:SetPoint("LEFT", c.search, "RIGHT", 12, 0)
     c.found:SetWordWrap(false)
+    c.jump = UI.Button(c, Loc["Jump to a section"], 160, 24)
+    c.jump:SetPoint("TOPRIGHT", 0, 0)
+    c.jump:SetScript("OnClick", function(self)
+      UI.Menu(self, function(root)
+        if root.SetScrollMode then root:SetScrollMode(420) end
+        local list = {}
+        for _, card in ipairs(c.cards) do if card:IsShown() then list[#list + 1] = card end end
+        table.sort(list, function(a, b) return K.Lower(a.titleText) < K.Lower(b.titleText) end)
+        for _, card in ipairs(list) do
+          root:CreateButton(card.titleText, function()
+            local range = math.max(0, c.child:GetHeight() - c.sf:GetHeight())
+            c.sf:SetVerticalScroll(math.min(range, card.layoutY or 0))
+          end)
+        end
+      end)
+    end)
     c.none = UI.Text(c, "", "Read", "deskSubtle", 420)
     c.none:SetPoint("TOP", 0, -110)
     c.none:SetJustifyH("CENTER")
@@ -506,6 +522,7 @@ K:RegisterPage({
     c.child:SetHeight(math.max(1, y))
     c.firstMatch = order[1]
 
+    c.jump:SetShown(not searching)   -- what was found shows there instead
     if searching then
       c.found:SetText(#order == 0 and "" or ((#order == 1 and Loc["1 section"] or (#order .. Loc[" sections"]))
         .. (#picks > 0 and Loc["  ·  arrows and Enter to jump to one"] or "")))
