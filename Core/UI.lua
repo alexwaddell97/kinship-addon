@@ -765,6 +765,29 @@ function UI.Button(parent, text, w, h)
   return b
 end
 
+-- A button for something that can't be undone: the first click asks (its label
+-- changes for three seconds), the second does it.
+function UI.Confirming(b, label, ask, fn)
+  local function Reset(self) if self.armed then self.armed = nil; self:SetText(label) end end
+  b.armed, b.disarm = nil, Reset
+  b:SetText(label)
+  b:SetScript("OnClick", function(self)
+    if self.armed then
+      Reset(self)
+      fn()
+    else
+      local now = {}
+      self.armed = now
+      self:SetText(ask)
+      C_Timer.After(3, function() if self.armed == now then Reset(self) end end)
+    end
+  end)
+  if not b.confirms then
+    b.confirms = true
+    b:HookScript("OnHide", function(self) self:disarm() end)
+  end
+end
+
 -- A drawn "x". onPanel = sits on a card, so it uses the card's text colour.
 function UI.CloseButton(parent, onPanel, size)
   size = size or 24

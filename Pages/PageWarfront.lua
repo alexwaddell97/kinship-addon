@@ -141,7 +141,7 @@ local function BuildRivals(tab)
   end
   d.forget = UI.Button(d, Loc["Forget"], 76, 24)
   d.forget:SetPoint("TOPRIGHT", 0, -222)
-  d.forget:SetScript("OnClick", function()
+  UI.Confirming(d.forget, Loc["Forget"], Loc["Sure?"], function()
     if tab.selected then W:Remove(K.NameKey(tab.selected.name)); tab.selected = nil end
   end)
   UI.Tooltip(d.forget, Loc["Forget"], Loc["Remove this person and their record from your Warfront."])

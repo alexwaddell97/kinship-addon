@@ -354,7 +354,7 @@ local function BuildGlances(tab, c)
   e.right:SetScript("OnClick", function() if c.gsel then c.gsel = P:MoveGlance(c.gsel, 1) end end)
   e.remove = UI.Button(e, Loc["Remove"], 84, 24)
   e.remove:SetPoint("BOTTOMRIGHT", -16, 14)
-  e.remove:SetScript("OnClick", function()
+  UI.Confirming(e.remove, Loc["Remove"], Loc["Sure?"], function()
     if not c.gsel then return end
     local i = c.gsel
     c.gsel = math.max(1, i - 1)

@@ -191,6 +191,7 @@ end
 local function Button(b, label, fn, w)
   b:SetShown(label ~= nil)
   if not label then return end
+  b.armed = nil   -- it may have been asking about something else
   b:SetText(label)
   b:SetWidth(w or 96)
   b:SetScript("OnClick", fn)
@@ -255,7 +256,8 @@ local function RefreshJournal(tab, c)
       Button(tab.tertiary, nil)
     end
   else
-    Button(tab.primary, Loc["Remove"], function() Q:Forget(e.id); tab.selected = nil end, 92)
+    Button(tab.primary, Loc["Remove"], nil, 92)
+    UI.Confirming(tab.primary, Loc["Remove"], Loc["Sure?"], function() tab.selected = nil; Q:Forget(e.id) end)
     Button(tab.secondary, Loc["Take it up"], function() Q:Resume(e.id); tab.filter = "active" end, 100)
     Button(tab.tertiary, nil)
   end

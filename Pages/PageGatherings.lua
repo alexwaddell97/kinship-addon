@@ -351,7 +351,9 @@ K:RegisterPage({
     view.discord:SetScript("OnClick", function() UI:Copy(Loc["Copy for Discord"], DiscordText(c.selected)) end)
     view.remove = UI.Button(vc, Loc["Remove"], 90, 24)
     view.remove:SetPoint("LEFT", view.discord, "RIGHT", 8, 0)
-    view.remove:SetScript("OnClick", function() K:RemoveGathering(c.selected); c.selected = nil end)
+    UI.Confirming(view.remove, Loc["Remove"], Loc["Sure?"], function()
+      if c.selected then K:RemoveGathering(c.selected); c.selected = nil end
+    end)
 
     -- Compose card -------------------------------------------------------------------
     local form = UI.Modal(c, 460, 300, function() c.composing = false; K.Journal:RefreshCurrent() end)

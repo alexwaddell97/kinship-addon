@@ -102,8 +102,10 @@ K:RegisterPage({
     read.editBtn:SetScript("OnClick", function() c:Edit(c.selected) end)
     read.removeBtn = UI.Button(read, Loc["Remove"], 90, 24)
     read.removeBtn:SetPoint("LEFT", read.editBtn, "RIGHT", 8, 0)
-    read.removeBtn:SetScript("OnClick", function()
-      if c.selected then K:RemoveEntry(c.selected); c.selected = nil end
+    UI.Confirming(read.removeBtn, Loc["Remove"], Loc["Sure?"], function()
+      local e = c.selected
+      c.selected = nil
+      if e then K:RemoveEntry(e) end
     end)
     read.emptyIcon = read:CreateTexture(nil, "ARTWORK")
     read.emptyIcon:SetTexture(K.Art("IconMilestone"))
@@ -185,7 +187,7 @@ K:RegisterPage({
 
     local e, r = c.selected, c.read
     local has = e ~= nil
-    for _, w in ipairs({ r.icon, r.title, r.meta, r.body, r.editBtn, r.removeBtn }) do w:SetShown(has) end
+    for _, w in ipairs({ r.icon, r.title, r.meta, r.rule, r.body, r.editBtn, r.removeBtn }) do w:SetShown(has) end
     r.empty:SetShown(not has)
     r.emptyIcon:SetShown(not has)
     if not has then return end

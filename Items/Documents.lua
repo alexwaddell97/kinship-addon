@@ -444,21 +444,7 @@ local CARD_W, CARD_H = 696 - LIST_W - 10, 426
 local IW = CARD_W - 32
 
 -- A button that asks twice before doing something it can't undo.
-local function Confirming(b, label, ask, fn)
-  b:SetText(label)
-  b:SetScript("OnClick", function(self)
-    if self.armed then
-      self.armed = nil
-      self:SetText(label)
-      fn()
-    else
-      self.armed = true
-      self:SetText(ask)
-      C_Timer.After(3, function() if self.armed then self.armed = nil; self:SetText(label) end end)
-    end
-  end)
-  b:HookScript("OnHide", function(self) self.armed = nil; self:SetText(label) end)
-end
+local Confirming = UI.Confirming
 
 local function PageTab(parent)
   local b = CreateFrame("Button", nil, parent)
