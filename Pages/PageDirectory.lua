@@ -47,6 +47,24 @@ local function Line(e)
   return short ~= DisplayName(e) and short or ""
 end
 
+-- The start of what they wrote about themselves, as plain text.
+local function Excerpt(p)
+  for _, key in ipairs({ "appearance", "personality", "history" }) do
+    local text = p[key]
+    if type(text) == "string" and text ~= "" then
+      text = text:gsub("{link%*[^*}]*%*([^}]*)}", "%1"):gsub("{.-}", " "):gsub("\n%s*[#%-]+", "\n"):gsub("^%s*#+", "")
+      text = strtrim((UI.Clean(text):gsub("%s+", " ")))
+      if text ~= "" then return K.Cut(text, 600) end
+    end
+  end
+end
+
+-- What the preview lists, first four that are filled in.
+local FACTS = {
+  { "race", Loc["Race"] }, { "class", Loc["Class"] }, { "pronouns", Loc["Pronouns"] }, { "age", Loc["Age"] },
+  { "home", Loc["Home"] }, { "height", Loc["Height"] },
+}
+
 local function Matches(e, filter, search)
   local p = e.profile or {}
   if filter == "nearby" and time() - (e.t or 0) > NEARBY then return false end
@@ -124,7 +142,12 @@ K:RegisterPage({
         row.ago = UI.Text(row, "", "Small", "subtle")
         row.ago:SetPoint("BOTTOMRIGHT", -10, 10)
         row:SetScript("OnClick", function(self, button)
-          if button == "RightButton" then RowMenu(self, self.item) else c.selKey = K.NameKey(self.item.name); K.Journal:RefreshCurrent() end
+          if button == "RightButton" then RowMenu(self, self.item)
+          else
+            c.selKey = K.NameKey(self.item.name)
+            K.Comm:Request(self.item.name, true)   -- all of their profile, if they're online
+            K.Journal:RefreshCurrent()
+          end
         end)
         row:SetScript("OnDoubleClick", function(self) K.Viewer:ShowName(self.item.name) end)
       end, { emptyIcon = K.Art("IconPlace") })
@@ -171,25 +194,28 @@ K:RegisterPage({
     d.house:SetPoint("TOPLEFT", 0, -92)
     d.house:SetWordWrap(false)
 
+    -- Placed by the refresh, one under another, leaving out what's empty
     d.facts = {}
-    for i, label in ipairs({ "Pronouns", "Age", "Height", "Home" }) do
-      local col, rowN = (i - 1) % 2, math.floor((i - 1) / 2)
-      local l = UI.Text(d, label, "Label", "subtle")
-      l:SetPoint("TOPLEFT", col * (PW / 2), -114 - rowN * 30)
+    for i = 1, 4 do
+      local l = UI.Text(d, "", "Label", "subtle")
+      l:SetPoint("TOPLEFT")
       local v = UI.Text(d, "", "Small", "text", PW / 2 - 8)
       v:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -2)
       v:SetWordWrap(false)
-      d.facts[label] = v
+      d.facts[i] = { label = l, value = v }
     end
-
     d.currently = UI.Text(d, "", "QuestFont", "subtle", PW)
-    d.currently:SetPoint("TOPLEFT", 0, -178)
+    d.currently:SetPoint("TOPLEFT")
     d.currently:SetMaxLines(3)
     d.currently:SetSpacing(2)
     UI.HoverFullText(d.currently)
     d.consent = UI.Text(d, "", "Small", "text", PW)
-    d.consent:SetPoint("TOPLEFT", 0, -236)
+    d.consent:SetPoint("TOPLEFT")
     d.consent:SetSpacing(2)
+    d.about = UI.Text(d, "", "Small", "text", PW)
+    d.about:SetPoint("TOPLEFT")
+    d.about:SetSpacing(2)
+    d.half, d.room = PW / 2, CH - 34 - 30 - 122   -- down to your note
 
     local nl = UI.Text(d, Loc["Your private note"], "Label", "subtle")
     nl:SetPoint("BOTTOMLEFT", 1, 104)
@@ -250,7 +276,10 @@ K:RegisterPage({
     end
     c.count:SetText(total == 1 and Loc["1 profile"] or (total .. Loc[" profiles"]))
 
-    if not c:Selected() and items[1] then c.selKey = K.NameKey(items[1].name) end
+    if not c:Selected() and items[1] then
+      c.selKey = K.NameKey(items[1].name)
+      if time() - (items[1].t or 0) <= NEARBY then K.Comm:Request(items[1].name, true) end
+    end
     c.list:Filtered(total > 0)
 
     c.list:SetItems(items, function(row, e)
@@ -292,13 +321,32 @@ K:RegisterPage({
     d.stance:ClearAllPoints()
     d.stance:SetPoint("LEFT", d.status, "RIGHT", 6, 0)
     d.stance:Set(stance and stance.label or nil, stance and stance.color)
-    d.house:SetText(house ~= "" and (Loc["of House "] .. UI.Escape(house))
-      or (Short(e.name) ~= DisplayName(e) and Short(e.name) or ""))
-    for label, key in pairs({ Pronouns = "pronouns", Age = "age", Height = "height", Home = "home" }) do
-      local v = p[key] or ""
-      d.facts[label]:SetText(v ~= "" and UI.Escape(v) or "-")
+
+    -- From here down, each part takes the room it needs
+    local y = -92
+    local function Place(fs, text, gap)
+      fs:SetText(text)
+      fs:SetShown(text ~= "")
+      if text == "" then return end
+      fs:SetPoint("TOPLEFT", 0, y)
+      y = y - math.ceil(fs:GetStringHeight()) - gap
     end
-    d.currently:SetText(currently ~= "" and ("\"" .. UI.Escape(currently) .. "\"") or "")
+    Place(d.house, house ~= "" and (Loc["of House "] .. UI.Escape(house))
+      or (Short(e.name) ~= DisplayName(e) and Short(e.name) or ""), 8)
+    local n = 0
+    for _, f in ipairs(FACTS) do
+      local v = UI.Clean(p[f[1]])
+      if v ~= "" and n < #d.facts then
+        n = n + 1
+        local fact = d.facts[n]
+        fact.label:SetText(f[2])
+        fact.label:SetPoint("TOPLEFT", (n - 1) % 2 * d.half, y - math.floor((n - 1) / 2) * 30)
+        fact.value:SetText(v)
+      end
+    end
+    for i, fact in ipairs(d.facts) do fact.label:SetShown(i <= n); fact.value:SetShown(i <= n) end
+    y = y - math.ceil(n / 2) * 30 - (n > 0 and 4 or 0)
+    Place(d.currently, currently ~= "" and ("\"" .. UI.Escape(currently) .. "\"") or "", 8)
 
     local parts = {}
     for _, f in ipairs(K.CONSENT) do
@@ -307,7 +355,14 @@ K:RegisterPage({
         if cv.key == v then parts[#parts + 1] = ("%s |cff%s%s|r"):format(f.label, UI.CardHex(cv.color), cv.label) end
       end
     end
-    d.consent:SetText(table.concat(parts, "   "))
+    Place(d.consent, table.concat(parts, "   "), 8)
+
+    -- Their own words get what's left above your note
+    local about = Excerpt(p)
+    local lines = math.floor((d.room + y) / 14)
+    d.about:SetMaxLines(math.max(1, lines))
+    d.about:SetTextColor(unpack(about and t.text or t.subtle))
+    Place(d.about, lines > 0 and (about or Loc["No description yet. It arrives when you target them or pick them here while they're online."]) or "", 0)
     if not d.note.edit:HasFocus() then d.note.edit:SetText(K.db.notes[c.selKey] or "") end
     local isKin = K:KinFor(e.name) ~= nil
     d.kin:SetText(isKin and Loc["In your Kin"] or Loc["Add to Kin"])

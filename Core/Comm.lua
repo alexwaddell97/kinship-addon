@@ -34,9 +34,8 @@ function C.TooltipFields(request) return Merge(request and TT_REQUEST or TOOLTIP
 -- These always reflect the latest message, even when it leaves them out.
 local ALWAYS_FRESH = { status = true, stance = true, addon = true }
 
--- The MSP field each stored text comes from. LibMSP keeps every field it has
--- heard for a player this session, and an emptied field as "": when one is
--- present but empty, the player cleared it, so we clear our copy too.
+-- The MSP field each stored text comes from, so our copy can be emptied when
+-- the player empties theirs.
 local FIELD_OF = {
   rpName = "NA", prefix = "PX", nickname = "NI", race = "RA", class = "RC", eyes = "AE", birthplace = "HB",
   ooc = "CO", epithet = "NT", house = "NH", pronouns = "PN", age = "AG", height = "AH", home = "HH",
@@ -211,6 +210,28 @@ end
 ---------------------------------------------------------------------------
 -- Receiving other players' profiles
 ---------------------------------------------------------------------------
+-- LibMSP answers "" for any field it holds nothing for, whether the player
+-- emptied it or it just hasn't been sent this session. Only its "updated"
+-- message tells the two apart, so note there which ones were emptied. Without
+-- this, a mouse over someone would wipe the description saved last time.
+local emptied = {}   -- [name key] = { [field] = true }
+function C.FieldUpdated(name, field, contents)
+  local key = K.NameKey(name)
+  if not key then return end
+  if contents == nil or contents == "" then
+    emptied[key] = emptied[key] or {}
+    emptied[key][field] = true
+  elseif emptied[key] then
+    emptied[key][field] = nil
+  end
+end
+
+local function WasEmptied(key, fields, field)
+  local v = rawget(fields, field)
+  if v ~= nil then return v == "" end
+  return emptied[key] ~= nil and emptied[key][field] == true
+end
+
 local BuildProfile
 function C.BuildProfile(fields) return BuildProfile(fields) end   -- Compat.lua reads Total RP 3's with it
 function BuildProfile(fields)
@@ -272,12 +293,14 @@ function C:OnReceived(name)
     end
     -- Fields they've emptied: empty here too, so nothing stale lingers.
     for k, src in pairs(FIELD_OF) do
-      if fields[src] == "" then p[k] = (k == "crest" or k == "groupCrest") and nil or "" end
+      if WasEmptied(key, fields, src) then
+        if k == "crest" or k == "groupCrest" then p[k] = nil else p[k] = "" end
+      end
     end
     -- Consent, answer by answer: a cleared answer must not keep an old "yes".
     p.consent = type(p.consent) == "table" and p.consent or {}
     for _, f in ipairs(CONSENT_FIELDS) do
-      if fields[f] ~= nil then p.consent[f] = fresh.consent[f] end
+      if rawget(fields, f) ~= nil or WasEmptied(key, fields, f) then p.consent[f] = fresh.consent[f] end
     end
     entry.profile, entry.name = p, name
   end
@@ -313,7 +336,26 @@ end
 function C:Request(name, full)
   if not self:Available() or Blocked() or not name or not Safe(name) then return end
   if K.NameKey(name) == K.NameKey(K:MyName()) then return end
-  pcall(msp.Request, msp, name, full and C.FullFields() or C.TooltipFields(true))
+  local ok, sent = pcall(msp.Request, msp, name, full and C.FullFields() or C.TooltipFields(true))
+  return ok and sent
+end
+
+-- Someone you keep targeted for a moment: fetch their whole profile, so the
+-- Directory still has it when they're gone. At most every ten minutes each,
+-- and never in a fight.
+local HOLD, AGAIN = 2, 600
+local fetched, hold = {}, 0
+function C:TargetHeld()
+  hold = hold + 1
+  local mine, name = hold, K.OtherPlayer("target")
+  if not name or K:Compat() then return end
+  local function Fetch(tries)
+    if mine ~= hold or K.OtherPlayer("target") ~= name or InCombatLockdown() or K:IsIgnored(name) then return end
+    if fetched[name] and GetTime() - fetched[name] < AGAIN then return end
+    if self:Request(name, true) then fetched[name] = GetTime()
+    elseif tries > 1 then C_Timer.After(HOLD * 2, function() K.Try("profile request", Fetch, tries - 1) end) end
+  end
+  C_Timer.After(HOLD, function() K.Try("profile request", Fetch, 2) end)
 end
 
 function C:RequestUnit(unit, full)
@@ -325,6 +367,10 @@ local function Prune()
   local cutoff = time() - REGISTRY_DAYS * 86400
   for key, e in pairs(K.db.registry) do
     if (e.t or 0) < cutoff then K.db.registry[key] = nil end
+    -- Up to 1.5.5 a missing crest was saved as "", which draws as a blank icon.
+    local p = type(e.profile) == "table" and e.profile
+    if p and p.crest == "" then p.crest = nil end
+    if p and p.groupCrest == "" then p.groupCrest = nil end
   end
 end
 
@@ -346,6 +392,8 @@ K:On("LOGIN", function()
   -- Alongside Total RP 3 the shared profile is its own: claiming it would stop it sharing.
   if not K:Compat() and not rawget(_G, "msp_RPAddOn") then _G.msp_RPAddOn = "KinshipRP" end
 
+  msp.callback.updated = msp.callback.updated or {}
+  table.insert(msp.callback.updated, function(name, field, contents) K.Try("profile received", C.FieldUpdated, name, field, contents) end)
   table.insert(msp.callback.received, function(name) K.Try("profile received", C.OnReceived, C, name) end)
   if type(msp.AddFieldsToTooltip) == "function" then pcall(msp.AddFieldsToTooltip, msp, C.TooltipFields(false)) end
   C:Publish()
@@ -358,7 +406,9 @@ K:On("LOGIN", function()
   -- noted once, never raised over and over.
   ev:SetScript("OnEvent", function(_, event)
     if event == "UPDATE_MOUSEOVER_UNIT" then K.Try("profile request", C.RequestUnit, C, "mouseover")
-    elseif event == "PLAYER_TARGET_CHANGED" then K.Try("profile request", C.RequestUnit, C, "target")
+    elseif event == "PLAYER_TARGET_CHANGED" then
+      K.Try("profile request", C.RequestUnit, C, "target")
+      K.Try("profile request", C.TargetHeld, C)
     elseif event == "GROUP_ROSTER_UPDATE" then
       local raid = IsInRaid()
       local prefix, n = raid and "raid" or "party", raid and GetNumGroupMembers() or GetNumSubgroupMembers()
