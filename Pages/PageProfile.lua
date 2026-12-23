@@ -151,10 +151,10 @@ K:RegisterPage({
     c.sectionTabs:SetPoint("TOPLEFT", 14, -12)
     c.sectionHint = UI.Text(right, "", "GameFontHighlightSmall", "subtle", 340)
     c.sectionHint:SetPoint("TOPLEFT", 16, -44)
-    c.area = UI.TextArea(right, 344, 300, 20000, function(text) K:SetField(c.section, text) end)
+    c.area = UI.TextArea(right, 344, 286, 20000, function(text) K:SetField(c.section, text) end)
     c.area:SetPoint("TOPLEFT", 14, -72)
     c.count = UI.Text(right, "", "GameFontHighlightSmall", "subtle")
-    c.count:SetPoint("BOTTOMRIGHT", -16, 12)
+    c.count:SetPoint("TOPRIGHT", c.area, "BOTTOMRIGHT", -2, -4)   -- its own line: beside the toolbar there isn't room
     c.area.edit:HookScript("OnTextChanged", function(self)
       c.count:SetText((Loc["%d letters"]):format(self:GetNumLetters()))
     end)
