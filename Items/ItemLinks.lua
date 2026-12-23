@@ -39,7 +39,7 @@ local function On() return K.db and K.db.settings.chatLinks ~= false and K:ExtOn
 -- An item name as it can travel in a token: no brackets, codes or line breaks.
 local function CleanName(n)
   n = strtrim((tostring(n or ""):gsub("|", ""):gsub("[%[%]:]", ""):gsub("%c", "")))
-  if n == "" or #n > 60 then return nil end
+  if n == "" or K.Cut(n, 60) ~= n then return nil end
   return n
 end
 

@@ -52,9 +52,7 @@ local function Str(v, max, multiline)
   else
     v = v:gsub("%c", " ")
   end
-  v = strtrim(v)
-  if #v > max then v = v:sub(1, max) end
-  return v
+  return K.Cut(strtrim(v), max)
 end
 Q.Str = Str
 

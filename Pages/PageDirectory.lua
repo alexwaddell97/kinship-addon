@@ -44,8 +44,8 @@ local function Matches(e, filter, search)
   -- New roleplayers, and those happy to help them
   if filter == "help" and p.rpExp ~= "new" and p.rpExp ~= "mentor" then return false end
   if search ~= "" then
-    local hay = ((p.rpName or "") .. " " .. e.name .. " " .. (p.house or "") .. " " .. (p.group or "") .. " "
-      .. (p.epithet or "")):lower()
+    local hay = K.Lower((p.rpName or "") .. " " .. e.name .. " " .. (p.house or "") .. " " .. (p.group or "") .. " "
+      .. (p.epithet or ""))
     if not hay:find(search, 1, true) then return false end
   end
   return true
@@ -221,7 +221,7 @@ K:RegisterPage({
     c.sorts:Select(sort)
     if sort == "name" then
       local names = {}
-      for _, e in ipairs(items) do names[e] = UI.Clean(DisplayName(e)):lower() end
+      for _, e in ipairs(items) do names[e] = K.Lower(UI.Clean(DisplayName(e))) end
       table.sort(items, function(a, b) return names[a] < names[b] end)
     elseif sort == "bonds" then
       local close = {}
@@ -292,7 +292,17 @@ K:RegisterPage({
   end,
 })
 
-K:On("REGISTRY", function()
+local function Redraw()
   local J = K.Journal
   if J.frame and J.frame:IsShown() and J.current and J.pages[J.current].id == "directory" then J:RefreshCurrent() end
+end
+
+-- Profiles can arrive many at a time in a crowd: redraw once for all of them.
+-- With no name it's you removing people, so show that at once.
+local waiting
+K:On("REGISTRY", function(key)
+  if not key then Redraw() return end
+  if waiting then return end
+  waiting = true
+  C_Timer.After(0.5, function() waiting = nil; K.Try("directory", Redraw) end)
 end)

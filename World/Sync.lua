@@ -108,7 +108,7 @@ local function Pack(g)
            t = g.t, ver = g.ver, day = g.day, rsvp = rsvp }
 end
 
-local function Str(v, max) return type(v) == "string" and v:sub(1, max) or "" end
+local Str = K.Cut
 
 -- A time that is a real number and not far in the future (received numbers
 -- can be anything, even infinity).

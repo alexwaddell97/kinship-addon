@@ -1022,7 +1022,7 @@ local function Near(u, name, loose)
     if okV and K.Safe(near) and not near then return false end
   end
   local okN, n = pcall(GetUnitName, u, true)
-  if not (okN and n and K.Safe(n)) then return false end
+  if not okN or not K.Safe(n) or not n then return false end
   if loose then return V.SameName(n, name) end
   return K.NameKey(n) == K.NameKey(name)
 end
@@ -1041,7 +1041,7 @@ end
 local function FullName(unit, name)
   if not unit then return name end
   local ok, n = pcall(GetUnitName, unit, true)
-  return (ok and n and K.Safe(n) and n ~= "") and n or name
+  return (ok and K.Safe(n) and n and n ~= "") and n or name
 end
 
 -- An open profile with no model picks one up as soon as they come into view.

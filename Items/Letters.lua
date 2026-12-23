@@ -21,7 +21,7 @@ local BOX_MAX = 200
 local RECV_LIMIT, RECV_WINDOW = 5, 600
 
 local Short = K.Short
-local function Str(v, max) return type(v) == "string" and v:sub(1, max) or "" end
+local Str = K.Cut
 
 -- Seal crests: an icon from the game's icon folder, or Kinship's monogram.
 local function ValidCrest(path)

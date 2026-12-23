@@ -259,7 +259,7 @@ function S:Decode(code)
   if not K.STANCES[p.stance] then p.stance = "duel" end
   local name = type(t.name) == "string" and strtrim((UI.Clean(t.name):gsub("|", ""))) or ""
   if name == "" then name = Loc["Imported"] end
-  return { name = name:sub(1, 24), profile = p, by = type(t.by) == "string" and t.by or nil,
+  return { name = K.Cut(name, 24), profile = p, by = type(t.by) == "string" and t.by or nil,
            t = type(t.t) == "number" and t.t or nil }
 end
 
@@ -535,7 +535,7 @@ function S:DoImport()
   local data, pg = self.pending, self.frame.pages[2]
   if not data then return end
   local list = K:MyProfiles().list
-  local name = UniqueName(list, (pg.saveAs.edit:GetText() or ""):gsub("|", ""):sub(1, 24))
+  local name = UniqueName(list, K.Cut((pg.saveAs.edit:GetText() or ""):gsub("|", ""), 24))
   list[name] = CopyTable(data.profile)
   if self.switchTo then K:SwitchProfile(name) else K:Fire("PROFILE") end
   self.pending = nil

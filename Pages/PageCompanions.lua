@@ -271,7 +271,7 @@ local function BuildEditor(c)
   local function Set(key, max)
     return function(text)
       local rec = Ref(c)
-      if rec then rec[key] = max and text:sub(1, max) or text; Comp:Changed() end
+      if rec then rec[key] = max and K.Cut(text, max) or text; Comp:Changed() end
     end
   end
   local L = Comp.LIMITS

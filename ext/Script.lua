@@ -414,7 +414,7 @@ local function Str(v, default) return E.Str(v, default) or default end
 local function Chat(text, channel)
   text = K.UI.Clean(S.Text(text)):gsub("\n", " ")
   if text == "" then return end
-  if #text > 255 then text = text:sub(1, 255) end
+  text = K.CutBytes(text, 255)
   local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
   if send then pcall(send, text, channel) end
 end

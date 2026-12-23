@@ -1701,7 +1701,7 @@ function UI.Search(parent, width, placeholder, onChange)
     local text = self:GetText() or ""
     self.hint:SetShown(text == "")
     self.clear:SetShown(text ~= "")
-    onChange(strtrim(text):lower())
+    onChange(K.Lower(strtrim(text)))
   end)
   return eb
 end

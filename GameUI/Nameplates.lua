@@ -698,7 +698,7 @@ K:On("REGISTRY", function(key)
     if rec.key == key then P:Update(unit) end
   end
 end)
-for _, e in ipairs({ "RELATIONS", "IGNORE", "SAFETY" }) do
+for _, e in ipairs({ "IGNORE", "SAFETY" }) do
   K:On(e, function() P:RefreshAll() end)
 end
 

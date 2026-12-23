@@ -77,7 +77,7 @@ function QM.Sanitize(v)
   if x < 0 or x > 1 or y < 0 or y > 1 then return nil end
   local r = tonumber(v.r)
   r = (Finite(r) and r > 0) and math.min(500, math.floor(r)) or nil
-  local z = type(v.z) == "string" and (v.z:gsub("[%c|]", "")):sub(1, 60) or nil
+  local z = type(v.z) == "string" and K.Cut((v.z:gsub("[%c|]", "")), 60) or nil
   if z == "" then z = nil end
   return { m = m, x = math.floor(x * 10000 + 0.5) / 10000, y = math.floor(y * 10000 + 0.5) / 10000, r = r, z = z }
 end

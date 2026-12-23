@@ -1124,7 +1124,7 @@ function SA:ClosePane() if self.pane then self.pane:Hide() end end
 local function Matches(def, q)
   if q == "" then return true end
   if not def then return false end
-  local hay = ((def.name or "") .. " " .. (def.description or "") .. " " .. (I.Quality(def.quality).label or "")):lower()
+  local hay = K.Lower((def.name or "") .. " " .. (def.description or "") .. " " .. (I.Quality(def.quality).label or ""))
   return hay:find(q, 1, true) ~= nil
 end
 
@@ -1132,7 +1132,7 @@ function SA:Refresh()
   local f = self.frame
   if f and f:IsShown() then
     local used = 0
-    local q = (self.query or ""):lower()
+    local q = K.Lower(self.query)
     for i, cell in ipairs(f.cells) do
       local slot = I:Slot(i)
       local def = slot and I:Get(slot.def)

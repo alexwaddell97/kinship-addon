@@ -114,7 +114,7 @@ K:RegisterPage({
     c.groups:Select(c.group)
     local items = {}
     for _, e in pairs(K:KinList()) do
-      if (c.group == "all" or e.how == c.group) and (c.search == "" or e.name:lower():find(c.search, 1, true)) then
+      if (c.group == "all" or e.how == c.group) and (c.search == "" or K.Lower(e.name):find(c.search, 1, true)) then
         items[#items + 1] = e
       end
     end

@@ -340,7 +340,7 @@ function C:ShowDocument(fullID, args)
     local text = type(p) == "table" and E.Str(p.TX) or nil
     if text then
       text = K.Plain(S.Text(S.Parse(text, args)))
-      if #text > D.MAX_PAGE then text = text:sub(1, D.MAX_PAGE) end
+      text = K.Cut(text, D.MAX_PAGE)
       pages[#pages + 1] = text
     end
     if #pages >= D.MAX_PAGES then break end

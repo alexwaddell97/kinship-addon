@@ -291,14 +291,14 @@ end
 ---------------------------------------------------------------------------
 local function Flat(s, max)
   s = tostring(s or ""):gsub("[\r\n~]", " ")
-  return strtrim(I.Cut(s, max))
+  return strtrim(K.CutBytes(s, max))
 end
 
 -- A description to send; "..." marks one that was too long to send whole.
 local function FlatDesc(s)
   local full = strtrim((tostring(s or ""):gsub("[\r\n~]", " ")))
   if #full <= DESC_MAX then return full end
-  return strtrim(I.Cut(full, DESC_MAX - 3)) .. "..."
+  return strtrim(K.CutBytes(full, DESC_MAX - 3)) .. "..."
 end
 
 local function IconName(icon)

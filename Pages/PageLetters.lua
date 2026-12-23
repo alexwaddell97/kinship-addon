@@ -500,7 +500,7 @@ K:RegisterPage({
       if l.mail then row.seal:SetSeal("night", MAIL_ICON) else row.seal:SetSeal(l.seal, L.CrestTexture(l.crest)) end
       row.seal:SetAlpha((l.dir == "in" and not l.read) and 1 or 0.55)
       row.name:SetText((l.dir == "out" and Loc["To "] or "") .. Short(who))
-      row.title:SetText(l.title ~= "" and UI.Escape(l.title) or UI.Escape(l.body:sub(1, 60):gsub("\n", " ")))
+      row.title:SetText(l.title ~= "" and UI.Escape(l.title) or UI.Escape((K.Cut(l.body, 60):gsub("\n", " "))))
       row.when:SetText(date("%d %b", l.t))
       if l.dir == "in" and not l.read then row.chip:Set(Loc["Sealed"], UI.SealColor(l.seal))
       elseif l.dir == "out" and STATES[l.state] and l.state ~= "delivered" then row.chip:Set(STATES[l.state].label, STATES[l.state].color)

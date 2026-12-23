@@ -226,7 +226,7 @@ end
 function R:SaveCustom(def, label, color, icon)
   local db = K.db and K.db.relationTypes
   if not db then return nil end
-  label = Plain(label):sub(1, MAX_LABEL)
+  label = K.Cut(Plain(label), MAX_LABEL)
   if label == "" then return nil end
   if def then
     def.label, def.color, def.icon = label, { color[1], color[2], color[3] }, icon

@@ -365,7 +365,7 @@ function P:PresetNames()
 end
 
 function P:SavePreset(name)
-  name = Trim(name):sub(1, self.MAX_PRESET_NAME)
+  name = K.Cut(Trim(name), self.MAX_PRESET_NAME)
   if name == "" then return false end
   K.db.glancePresets[name] = { glances = CopyTable(self:MyGlances()), t = time() }
   K:Fire("GLANCE_PRESETS")
@@ -558,7 +558,7 @@ local function ReadPeek(chunk)
   body = body:gsub("{[^}\n]*}", "")   -- Total RP 3 markup tags
   local text = strtrim(body)
   if title == "" and text == "" and not icon then return nil end
-  return { icon = icon, title = title:sub(1, 120), text = text:sub(1, 2000), active = true }
+  return { icon = icon, title = K.Cut(title, 120), text = K.Cut(text, 2000), active = true }
 end
 
 local function ReadPeeks(value)
@@ -587,7 +587,7 @@ local function ReadTraits(value)
     if preset then left, right = preset[1], preset[2]
     else left, right = Trim(a["left-name"]), Trim(a["right-name"]) end
     if share and left ~= "" and right ~= "" then
-      local t = { left = left:sub(1, 40), right = right:sub(1, 40), value = Clamp(math.floor(share * 20 + 0.5), 0, 20) }
+      local t = { left = K.Cut(left, 40), right = K.Cut(right, 40), value = Clamp(math.floor(share * 20 + 0.5), 0, 20) }
       if not preset then t.leftColor, t.rightColor = HexColor(a["left-color"]), HexColor(a["right-color"]) end
       out[#out + 1] = t
       if #out >= 20 then break end

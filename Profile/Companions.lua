@@ -94,7 +94,7 @@ end
 function C:Bind(c, name)
   name = strtrim(name or "")
   if name == "" then return false, Loc["Type a name first."] end
-  if #name > 60 then return false, Loc["That name is too long."] end
+  if K.Cut(name, 60) ~= name then return false, Loc["That name is too long."] end
   c.bindings = c.bindings or {}
   if self:IsBound(c, name) then return false, name .. Loc[" is already bound."] end
   if #c.bindings >= self.LIMITS.bindings then return false, Loc["That's as many names as one companion can hold."] end
@@ -206,11 +206,11 @@ function C:Serialize()
       parts[#parts + 1] = "~" .. table.concat({
         c.kind == "mount" and "mount" or "pet",
         table.concat(binds, ";"),
-        Esc(name:sub(1, self.LIMITS.name)),
-        Esc(strtrim(c.title or ""):sub(1, self.LIMITS.title)),
+        Esc(K.Cut(name, self.LIMITS.name)),
+        Esc(K.Cut(strtrim(c.title or ""), self.LIMITS.title)),
         Esc(c.icon and tostring(c.icon) or ""),
-        Esc(strtrim(c.glance or ""):sub(1, self.LIMITS.glance)),
-        Esc(strtrim(c.desc or ""):sub(1, SHARED_DESC)),
+        Esc(K.Cut(strtrim(c.glance or ""), self.LIMITS.glance)),
+        Esc(K.Cut(strtrim(c.desc or ""), SHARED_DESC)),
       }, "^")
     end
   end
@@ -233,9 +233,9 @@ function C.Deserialize(s)
     end
     local c = {
       kind = f[1] == "mount" and "mount" or "pet", bindings = binds,
-      name = Unesc(f[3]):sub(1, C.LIMITS.name), title = Unesc(f[4]):sub(1, C.LIMITS.title),
-      icon = ValidIcon(Unesc(f[5])), glance = Unesc(f[6]):sub(1, C.LIMITS.glance),
-      desc = Unesc(f[7]):sub(1, SHARED_DESC),
+      name = K.Cut(Unesc(f[3]), C.LIMITS.name), title = K.Cut(Unesc(f[4]), C.LIMITS.title),
+      icon = ValidIcon(Unesc(f[5])), glance = K.Cut(Unesc(f[6]), C.LIMITS.glance),
+      desc = K.Cut(Unesc(f[7]), SHARED_DESC),
     }
     if strtrim(c.name) ~= "" then list[#list + 1] = c end
   end
@@ -406,11 +406,9 @@ end
 
 local function Trim(text, n)
   text = strtrim((UI.Clean(text or ""):gsub("%s+", " ")))
-  if #text > n then
-    local cut = text:sub(1, n):match("^(.*)%s") or text:sub(1, n)
-    text = cut .. "..."
-  end
-  return text
+  local cut = K.Cut(text, n)
+  if cut == text then return text end
+  return (cut:match("^(.*)%s") or cut) .. "..."
 end
 
 local GOLD, TEAL, SOFT = { 1, 0.86, 0.55 }, { 0.30, 0.72, 0.68 }, { 0.80, 0.71, 0.51 }

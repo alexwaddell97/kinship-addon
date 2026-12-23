@@ -92,11 +92,7 @@ local Now = K.Now
 local Short = K.Short
 local S = K.Settings
 
-local function Cut(s, max)
-  if K.Items then return K.Items.Cut(s, max) end
-  s = type(s) == "string" and s or ""
-  return #s > max and s:sub(1, max) or s
-end
+local Cut = K.Cut
 
 local function ValidIcon(v)
   if type(v) == "number" then return (v > 0 and v == math.floor(v)) and v or nil end

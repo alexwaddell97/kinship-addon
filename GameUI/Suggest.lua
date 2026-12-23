@@ -63,7 +63,7 @@ end
 
 -- Does a name match what's typed? The start of the whole name, or of any word in it.
 local function Matches(text, q)
-  text = text:lower()
+  text = K.Lower(text)
   if text:sub(1, #q) == q then return true end
   for word in text:gmatch("[^%s%-]+") do
     if word:sub(1, #q) == q then return true end
@@ -129,7 +129,7 @@ function K.Suggest(edit, onPick, up)
 
   function list:Update()
     if self.picking then return end
-    local q = strtrim(edit:GetText() or ""):lower()
+    local q = K.Lower(strtrim(edit:GetText() or ""))
     if q == "" or not edit:HasFocus() then self:Hide() return end
     local found = {}
     for _, p in ipairs(K:People()) do
@@ -139,7 +139,7 @@ function K.Suggest(edit, onPick, up)
       end
     end
     -- Nothing to add when the only match is exactly what's typed
-    if #found == 0 or (#found == 1 and found[1].name:lower() == q) then self:Hide() return end
+    if #found == 0 or (#found == 1 and K.Lower(found[1].name) == q) then self:Hide() return end
     self.found = found
     for i, row in ipairs(self.rows) do
       local p = found[i]

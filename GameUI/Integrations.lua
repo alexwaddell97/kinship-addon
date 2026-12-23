@@ -45,10 +45,10 @@ local function WantFull()
 end
 
 local function Cut(text, n)
-  text = strtrim((text or ""):gsub("%s+", " "))
-  if #text <= n then return text end
-  local cut = text:sub(1, n):match("^(.*)%s") or text:sub(1, n)
-  return (cut:gsub("[\192-\255][\128-\191]*$", "")) .. "..."
+  text = strtrim(((text or ""):gsub("%s+", " ")))
+  local cut = K.Cut(text, n)
+  if cut == text then return text end
+  return (cut:match("^(.*)%s") or cut) .. "..."
 end
 
 local function Colored(text, c) return ("|cff%s%s|r"):format(UI.Hex(c), text) end

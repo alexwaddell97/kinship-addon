@@ -108,7 +108,7 @@ local function KindIcon(k) return A.KINDS[k] and A.KINDS[k].icon or "Interface\\
 ---------------------------------------------------------------------------
 local function Str(x, max)
   if type(x) ~= "string" then return "" end
-  return strtrim((x:gsub("[%c|]", ""))):sub(1, max)
+  return K.Cut(strtrim((x:gsub("[%c|]", ""))), max)
 end
 local function Int(x, lo, hi)
   x = tonumber(x)
@@ -121,13 +121,15 @@ local function Id(x) return type(x) == "string" and x ~= "" and #x <= 100 and x 
 local function Named(x) return type(x) == "string" and x ~= "" and x or nil end
 
 -- Answers are compared by a hash of their plain form, so the quest never carries them as text.
-function A.Normal(s)
-  s = (type(s) == "string" and s or ""):lower():gsub("[%p%c]", " "):gsub("%s+", " ")
+-- asIs keeps capitals outside A to Z, as older versions did.
+function A.Normal(s, asIs)
+  s = type(s) == "string" and s or ""
+  s = (asIs and s:lower() or K.Lower(s)):gsub("[%p%c]", " "):gsub("%s+", " ")
   s = strtrim(s):gsub("^the ", ""):gsub("^an? ", "")
   return s
 end
-function A.Hash(s)
-  s = "kinship:" .. A.Normal(s)
+function A.Hash(s, asIs)
+  s = "kinship:" .. A.Normal(s, asIs)
   local h1, h2 = 5381, 21661
   for j = 1, #s do
     local c = s:byte(j)
@@ -141,6 +143,11 @@ function A.HashList(text)
   local out = {}
   for part in tostring(text or ""):gmatch("[^/;]+") do
     if A.Normal(part) ~= "" and #out < 5 then out[#out + 1] = A.Hash(part) end
+  end
+  -- Room left: the answer as typed too, for players on an older version
+  for part in tostring(text or ""):gmatch("[^/;]+") do
+    local old = A.Hash(part, true)
+    if #out < 5 and A.Normal(part) ~= "" and old ~= A.Hash(part) then out[#out + 1] = old end
   end
   return #out > 0 and out or nil
 end
@@ -668,7 +675,7 @@ end
 local function NameLike(n, want)
   if not want or want == "" then return true end
   if not Safe(n) or type(n) ~= "string" or n == "" then return false end
-  n, want = Short(n):lower(), want:lower()
+  n, want = K.Lower(Short(n)), K.Lower(want)
   return n == want or n:find(want, 1, true) ~= nil or want:find(n, 1, true) ~= nil
 end
 
@@ -744,11 +751,11 @@ local function WithPlayer(want)
 end
 
 local function ZoneMatches(want)
-  want = want:lower()
+  want = K.Lower(want)
   for _, fn in ipairs({ GetSubZoneText, GetMinimapZoneText, GetZoneText, GetRealZoneText }) do
     local ok, z = pcall(fn)
     if ok and Safe(z) and type(z) == "string" and z ~= "" then
-      z = z:lower()
+      z = K.Lower(z)
       if z == want or (#want >= 4 and z:find(want, 1, true)) then return true end
     end
   end
@@ -842,9 +849,9 @@ function A:CheckOne(e, i, o, a, now)
   elseif k == "stash" then
     -- Each different stash found counts once.
     local St = K.Stashes
-    local want = a.n:lower()
+    local want = K.Lower(a.n)
     for _, r in ipairs(St and St.results or {}) do
-      if r.name and r.name:lower():find(want, 1, true) and GetTime() - (r.born or 0) < 120 then
+      if r.name and K.Lower(r.name):find(want, 1, true) and GetTime() - (r.born or 0) < 120 then
         local id = tostring(r.owner or "") .. ":" .. tostring(r.id or r.name)
         o.seen = o.seen or {}
         if not o.seen[id] and Also(o, a) then
@@ -905,7 +912,7 @@ end
 local function KillName(n, want)
   if not want or want == "" then return true end
   if not Safe(n) or type(n) ~= "string" or n == "" then return false end
-  n, want = Short(n):lower(), want:lower()
+  n, want = K.Lower(Short(n)), K.Lower(want)
   return n == want or n:find(want, 1, true) ~= nil
 end
 
@@ -962,9 +969,9 @@ function A:Answer(id, i, text)
   if A.Normal(text) == "" then return false end
   local ok, why = Also(o, o.auto)
   if not ok then return false, Loc["This needs you "] .. why .. "." end
-  local h = A.Hash(text)
+  local h, old = A.Hash(text), A.Hash(text, true)
   for _, x in ipairs(o.auto.h) do
-    if x == h then self:Complete(e, i) return true end
+    if x == h or x == old then self:Complete(e, i) return true end
   end
   o.guesses = (o.guesses or 0) + 1
   local tries = o.auto.tries

@@ -66,20 +66,7 @@ I.ICON_PRESETS = {
 ---------------------------------------------------------------------------
 -- Small helpers (shared by Documents, Trade and Stashes)
 ---------------------------------------------------------------------------
--- Cut a string to at most max bytes without leaving half a UTF-8 character.
-function I.Cut(s, max)
-  if type(s) ~= "string" then return "" end
-  if #s <= max then return s end
-  s = s:sub(1, max)
-  local i = #s
-  while i > 0 do
-    local b = s:byte(i)
-    if b < 0x80 then return s end
-    if b >= 0xC0 then return s:sub(1, i - 1) end
-    i = i - 1
-  end
-  return s
-end
+I.Cut = K.Cut
 local Cut = I.Cut
 
 -- A finite number, or nil.
@@ -396,7 +383,7 @@ function I:Use(slot)
     if def.consume and self:Available(def.id) < 1 then I.Error(Loc["That item is promised in a trade."]) return end
     self.lastUse = GetTime()
     local line = strtrim((def.useText:gsub("[|\r\n]", " ")))
-    line = Cut(line, 255)
+    line = K.CutBytes(line, 255)   -- as much as chat takes
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if send and line ~= "" then pcall(send, line, "EMOTE") end
     did = true

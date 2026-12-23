@@ -28,7 +28,7 @@ local DOT = " \194\183 "   -- " · "
 local POSTMARK = "~ Sealed in (%a+) wax(.-)" .. DOT .. "Kinship letter (%x+) ~%s*$"
 -- The first test letters carried a code tag instead: {kinship:teal:INV_Shield_05:1/1:6ad3e835064c}
 local OLD_TAG = "{kinship:(%a+):([%w_%-]+):(%d+)/(%d+):(%x+)}%s*$"
-local MAX_PARTS = 9
+local MAX_PARTS = 20   -- a full letter in Cyrillic, with items' details, takes about 14
 
 local Short = K.Short
 
@@ -81,13 +81,13 @@ function P.Postmark(letter, mid)
     #marks > 0 and (DOT .. table.concat(marks, DOT)) or "", DOT, mid)
 end
 
--- Cut text into pieces of at most `room` letters, at a space or line break where it can.
+-- Cut text into pieces of at most `room` bytes, at a space or line break where it can.
 local function Cut(text, room)
   local out = {}
   while #text > room do
     local piece = text:sub(1, room)
     local at = piece:match(".*()[%s]") or room + 1
-    if at < room * 0.6 then at = room + 1 end   -- no handy space: cut where it falls
+    if at < room * 0.6 then at = #K.CutBytes(text, room) + 1 end   -- no handy space: cut between two letters
     out[#out + 1] = strtrim(text:sub(1, at - 1))
     text = strtrim(text:sub(at))
   end
@@ -168,7 +168,7 @@ function P.Parts(letter, bodyMax, subjectMax)
   for i, text in ipairs(pieces) do
     local subject = SUBJECT .. (n > 1 and (" (%d/%d)"):format(i, n) or "")
       .. ((letter.title or "") ~= "" and (": " .. letter.title) or "")
-    out[i] = { subject = subject:sub(1, subjectMax), body = strtrim(text) .. "\n\n" .. mark }
+    out[i] = { subject = K.CutBytes(subject, subjectMax), body = strtrim(text) .. "\n\n" .. mark }
   end
   return out
 end

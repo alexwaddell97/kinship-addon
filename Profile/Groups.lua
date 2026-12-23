@@ -31,14 +31,14 @@ end
 -- stays saved, so coming back to it finds its crest and story as you left them.
 function K:SetGroup(name)
   local p = self:Profile()
-  p.group = strtrim(name or ""):sub(1, K.MAX_GROUP_NAME)
+  p.group = K.Cut(strtrim(name or ""), K.MAX_GROUP_NAME)
   if p.group == "" then p.groupRole = "" end
   self:Fire("PROFILE")
   self:Fire("HOUSE")
 end
 
 function K:SetGroupRole(role)
-  self:Profile().groupRole = strtrim(role or ""):sub(1, K.MAX_GROUP_ROLE)
+  self:Profile().groupRole = K.Cut(strtrim(role or ""), K.MAX_GROUP_ROLE)
   self:Fire("PROFILE")
 end
 
