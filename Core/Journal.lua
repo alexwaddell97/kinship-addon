@@ -30,7 +30,7 @@ local DEFAULT_GROUP = {
   chronicle = "Stories", quests = "Stories", gatherings = "Stories",
   warfront = "World", inventory = "World",
 }
--- 10 pages in 4 groups: 64 + 10*28 + 4*20 + 3*4 = 436px, clear of the Settings row at the foot.
+-- 11 pages in 4 groups: 64 + 11*28 + 4*20 + 3*4 = 464px, clear of the Settings row at the foot.
 local ROW, GROUP_GAP = 28, 20
 
 local function NavIcon(page)

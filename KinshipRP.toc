@@ -39,6 +39,7 @@ Core\Journal.lua
 Core\Guide.lua
 Core\WhatsNew.lua
 Core\Support.lua
+Pages\PageOverview.lua
 Pages\PageProfile.lua
 Profile\Persona.lua
 World\Auras.lua

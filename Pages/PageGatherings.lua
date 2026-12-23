@@ -57,6 +57,7 @@ local function WhenText(g, none, long)
   if d and w then return d .. ", " .. w end
   return d or w or none
 end
+K.GatheringWhen = WhenText   -- for the Overview page
 
 local function DiscordText(g)
   local lines = {

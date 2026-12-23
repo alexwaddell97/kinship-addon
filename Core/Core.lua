@@ -1068,7 +1068,7 @@ SlashCmdList.KINSHIPRP = function(input)
     K.Journal:Toggle()
   elseif cmd == "community" then
     K.Journal:Open("house")
-  elseif cmd == "profile" or cmd == "chronicle" or cmd == "kin" or cmd == "house" or cmd == "gatherings"
+  elseif cmd == "overview" or cmd == "profile" or cmd == "chronicle" or cmd == "kin" or cmd == "house" or cmd == "gatherings"
       or cmd == "directory" or cmd == "warfront" or cmd == "letters" or cmd == "settings"
       or cmd == "persona" or cmd == "companions" or cmd == "quests" or cmd == "inventory" then
     K.Journal:Open(cmd)
