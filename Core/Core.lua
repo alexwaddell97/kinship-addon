@@ -48,6 +48,41 @@ function K.Plain(s)
   return strtrim((tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "")))
 end
 
+-- Cut to at most max bytes, never leaving half a letter at the end.
+function K.CutBytes(s, max)
+  if type(s) ~= "string" then return "" end
+  if #s <= max then return s end
+  local i = max
+  -- The byte after the cut carries on a letter: go back to where it starts
+  while i > 0 and s:byte(i + 1) >= 0x80 and s:byte(i + 1) < 0xC0 do i = i - 1 end
+  return s:sub(1, i)
+end
+
+-- Cut to at most max letters, as an edit box counts them. Outside English a
+-- letter can take two or more bytes.
+function K.Cut(s, max)
+  if type(s) ~= "string" then return "" end
+  if #s <= max then return s end
+  local at, size = 1, #s
+  for _ = 1, max do
+    if at > size then return s end
+    local b = s:byte(at)
+    at = at + (b < 0xC0 and 1 or b < 0xE0 and 2 or b < 0xF0 and 3 or 4)
+  end
+  return at > size and s or s:sub(1, at - 1)
+end
+
+-- Lowercase, including accented and Cyrillic capitals (string.lower only
+-- knows A to Z). The text keeps its length, so positions still line up.
+local LOWER = {}
+for i = 0x80, 0x9E do if i ~= 0x97 then LOWER["\195" .. string.char(i)] = "\195" .. string.char(i + 0x20) end end
+for i = 0x80, 0x8F do LOWER["\208" .. string.char(i)] = "\209" .. string.char(i + 0x10) end
+for i = 0x90, 0x9F do LOWER["\208" .. string.char(i)] = "\208" .. string.char(i + 0x20) end
+for i = 0xA0, 0xAF do LOWER["\208" .. string.char(i)] = "\209" .. string.char(i - 0x20) end
+function K.Lower(s)
+  return (tostring(s or ""):lower():gsub("[\195\208][\128-\191]", LOWER))
+end
+
 -- A title before a name ("Lady" + "Mira Moonshadow"), unless the name
 -- already holds it: some RP addons share the title inside the name too.
 --

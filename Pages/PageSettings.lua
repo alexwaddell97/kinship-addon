@@ -69,8 +69,9 @@ local SYNONYMS = {
 -- Lowercase words, plurals folded ("nameplates" -> "nameplate").
 local function Words(text)
   local out = {}
-  text = tostring(text or ""):lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-  for w in text:gmatch("[%w']+") do
+  text = K.Lower(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  text = text:gsub("\226[\128-\191][\128-\191]", " "):gsub("\194[\128-\191]", " ")   -- dashes, dots and quotes
+  for w in text:gmatch("[%w'\128-\255]+") do
     w = w:gsub("'s$", ""):gsub("'", "")
     if #w > 3 and w:sub(-1) == "s" and w:sub(-2) ~= "ss" then w = w:sub(1, -2) end
     if w ~= "" then out[#out + 1] = w end
@@ -129,7 +130,7 @@ end
 -- start of a word (or anywhere inside one, for three letters or more).
 local function Mark(text, terms, hex)
   text = tostring(text or "")
-  local lower = text:lower()
+  local lower = K.Lower(text)
   local marks = {}
   for _, q in ipairs(terms) do
     local from = 1
@@ -486,12 +487,18 @@ K:RegisterPage({
         for _, it in ipairs(card.items) do
           local label = it.label or (it.button and it.widget:GetText()) or nil
           if it.lit and label and label ~= "" then
-            picks[#picks + 1] = { card = card, item = it, label = label, get = it.get,
-                                  score = it.hit + card.searchScore * 0.1 }
+            -- A setting named for what you typed comes before one that only mentions it
+            local named, words = 0, Words(label)
+            for _, q in ipairs(terms) do named = named + TermScore(q, words) end
+            picks[#picks + 1] = { card = card, item = it, label = label, get = it.get, order = #picks,
+                                  score = it.hit + named + card.searchScore * 0.1 }
           end
         end
       end
-      table.sort(picks, function(a, b) return a.score > b.score end)
+      table.sort(picks, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.order < b.order
+      end)
       for i = #picks, 9, -1 do picks[i] = nil end
     end
     c.suggestions, c.terms, c.sel = picks, terms, 1
