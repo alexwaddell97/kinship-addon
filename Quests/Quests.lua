@@ -334,11 +334,11 @@ function Q:Share(id, how)
   if not q then return false, Loc["Save the quest first."] end
   local channel, target
   if how == "target" then
-    if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player") then
+    if not K.IsPlayer("target") or K.IsMyUnit("target") then
       return false, Loc["Target another player first."]
     end
-    local n = GetUnitName("target", true)
-    if not Safe(n) or not n then return false, Loc["Couldn't read your target's name."] end
+    local n = K.UnitFullName("target")
+    if not n then return false, Loc["Couldn't read your target's name."] end
     channel, target = "WHISPER", n
   else
     if not IsInGroup() then return false, Loc["You're not in a group."] end

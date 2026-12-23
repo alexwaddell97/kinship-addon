@@ -686,7 +686,7 @@ end
 local function OnUnitTooltip(tt)
   if not (On() and P:Current()) or tt ~= GameTooltip then return end
   local _, unit = tt:GetUnit()
-  if not unit or not K.Safe(unit) or UnitIsPlayer(unit) then return end
+  if not K.Safe(unit) or K.IsPlayer(unit) then return end
   local npc = P:NPC(unit)
   if not npc then return end
   local first = _G[tt:GetName() .. "TextLeft1"]

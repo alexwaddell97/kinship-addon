@@ -80,8 +80,8 @@ end
 S.UnitID = UnitID
 
 local function ProfileOfUnit(unit)
-  if not (UnitExists(unit) and UnitIsPlayer(unit)) then return nil end
-  if UnitIsUnit(unit, "player") then return K:Profile() end
+  if not K.IsPlayer(unit) then return nil end
+  if K.IsMyUnit(unit) then return K:Profile() end
   local name = Safe(GetUnitName(unit, true))
   return name and K.ProfileOf and K:ProfileOf(name) or nil
 end
@@ -89,7 +89,7 @@ end
 -- The name a unit goes by: a campaign's name for an NPC, a roleplay name for
 -- a player, else the game's.
 local function FullName(unit)
-  if UnitIsUnit(unit, "player") then return K.Plain(K:DisplayName()) end
+  if K.IsMyUnit(unit) then return K.Plain(K:DisplayName()) end
   if not UnitExists(unit) then return nil end
   local npc = P() and P():NPC(unit)
   if npc and npc.name then return npc.name end
@@ -100,7 +100,7 @@ end
 
 local function NamePart(unit, which)
   local full
-  if UnitIsUnit(unit, "player") then
+  if K.IsMyUnit(unit) then
     local p = K:Profile()
     full = K.Plain(p.rpName or "") ~= "" and K.Plain(p.rpName) or K:CharacterName()
   else
@@ -515,7 +515,7 @@ FX.var_prompt = function(a, args)
 end
 
 FX.signal_send = function(a, args)
-  if UnitExists("target") and UnitIsUnit("target", "player") then
+  if UnitExists("target") and K.IsMyUnit("target") then
     if P() then P():Custom("TRP3_SIGNAL", Str(a[1], ""), S.Parse(Str(a[2], ""), args), UnitID("player")) end
   else
     S.Note(args.classID, "signal", "it sends signals to other players, which Kinship can't do yet.")

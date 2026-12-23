@@ -210,7 +210,7 @@ K:RegisterTargetButton({
   id = "chatlink", order = 60,
   icon = "Interface\\Icons\\INV_Misc_Note_02",
   label = Loc["Link profile in chat"],
-  shown = function(unit, name) return name ~= nil or (unit and UnitIsPlayer(unit)) end,
+  shown = function(unit, name) return name ~= nil or K.IsPlayer(unit) end,
   onClick = function(unit, name)
     if not name and unit and UnitExists(unit) then
       local n = GetUnitName(unit, true)

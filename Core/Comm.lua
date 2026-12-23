@@ -108,7 +108,7 @@ end
 
 -- Look up another player's shared profile by any form of their name.
 function K:ProfileOf(name)
-  if not name then return nil end
+  if not Safe(name) then return nil end
   local reg = self.Registry[K.NameKey(name) or ""] or self.Registry[name:lower()]
   return reg
 end
@@ -317,9 +317,8 @@ function C:Request(name, full)
 end
 
 function C:RequestUnit(unit, full)
-  if not UnitExists(unit) or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return end
-  local name = GetUnitName(unit, true)
-  if Safe(name) and name then self:Request(name, full) end
+  local name = K.OtherPlayer(unit)
+  if name then self:Request(name, full) end
 end
 
 local function Prune()
@@ -355,13 +354,15 @@ K:On("LOGIN", function()
   ev:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
   ev:RegisterEvent("PLAYER_TARGET_CHANGED")
   ev:RegisterEvent("GROUP_ROSTER_UPDATE")
+  -- The mouse and target change all the time in a fight: a failure here is
+  -- noted once, never raised over and over.
   ev:SetScript("OnEvent", function(_, event)
-    if event == "UPDATE_MOUSEOVER_UNIT" then C:RequestUnit("mouseover")
-    elseif event == "PLAYER_TARGET_CHANGED" then C:RequestUnit("target")
+    if event == "UPDATE_MOUSEOVER_UNIT" then K.Try("profile request", C.RequestUnit, C, "mouseover")
+    elseif event == "PLAYER_TARGET_CHANGED" then K.Try("profile request", C.RequestUnit, C, "target")
     elseif event == "GROUP_ROSTER_UPDATE" then
       local raid = IsInRaid()
       local prefix, n = raid and "raid" or "party", raid and GetNumGroupMembers() or GetNumSubgroupMembers()
-      for i = 1, n do C:RequestUnit(prefix .. i) end
+      for i = 1, n do K.Try("profile request", C.RequestUnit, C, prefix .. i) end
     end
   end)
 end)
@@ -371,8 +372,6 @@ K:On("HOUSE", function() C:SchedulePublish() end)
 
 -- Refresh an open tooltip when that player's profile arrives.
 K:On("REGISTRY", function(key)
-  if GameTooltip:IsShown() and UnitExists("mouseover") and UnitIsPlayer("mouseover") then
-    local name = GetUnitName("mouseover", true)
-    if Safe(name) and K.NameKey(name) == key then GameTooltip:SetUnit("mouseover") end
-  end
+  local name = GameTooltip:IsShown() and K.OtherPlayer("mouseover")
+  if name and K.NameKey(name) == key then GameTooltip:SetUnit("mouseover") end
 end)

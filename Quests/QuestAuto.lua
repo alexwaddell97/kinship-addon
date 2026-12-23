@@ -732,7 +732,7 @@ local function WithPlayer(want)
   local raid = IsInRaid and IsInRaid()
   for j = 1, raid and n or (n - 1) do
     local u = (raid and "raid" or "party") .. j
-    if UnitExists(u) and not UnitIsUnit(u, "player") and NameLike(UnitName(u), want) then
+    if UnitExists(u) and not K.IsMyUnit(u) and NameLike(UnitName(u), want) then
       if Near(u, 4) then return true end
       if UnitInRange then
         local ok, inRange = pcall(UnitInRange, u)
@@ -1108,6 +1108,7 @@ local engaged, counted = {}, {}  -- targets you fought (when), and deaths alread
 local recentXP, recentDeath = {}, {}
 
 local function Remember(unit)
+  if not Safe(unit) then return nil end
   local ok, g = pcall(UnitGUID, unit)
   local n = UnitName(unit)
   if not (ok and Safe(g) and type(g) == "string" and Safe(n) and type(n) == "string") then return nil end
@@ -1241,7 +1242,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
   elseif event == "CHAT_MSG_COMBAT_HONOR_GAIN" then K.Try("quest auto", OnHonor, ...)
   elseif event == "LOOT_OPENED" then K.Try("quest auto", OnLoot)
   elseif event == "UNIT_HEALTH" then
-    if ... == "target" then K.Try("quest auto", WatchTarget) end
+    local unit = ...
+    if Safe(unit) and unit == "target" then K.Try("quest auto", WatchTarget) end
   elseif event == "UPDATE_MOUSEOVER_UNIT" then K.Try("quest auto", Remember, "mouseover")
   elseif event == "NAME_PLATE_UNIT_ADDED" then K.Try("quest auto", Remember, ...)
   else

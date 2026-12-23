@@ -37,9 +37,9 @@ function G.Roster()
   local n = raid and GetNumGroupMembers() or GetNumSubgroupMembers()
   for i = 1, math.min(n or 0, MAX_PEOPLE) do
     local unit = (raid and "raid" or "party") .. i
-    if UnitExists(unit) and not UnitIsUnit(unit, "player") then
-      local name = GetUnitName(unit, true)
-      local key = Safe(name) and type(name) == "string" and name ~= "" and K.NameKey(name)
+    if UnitExists(unit) and not K.IsMyUnit(unit) then
+      local name = K.UnitFullName(unit)
+      local key = name and K.NameKey(name)
       if key then
         local ok, on = pcall(UnitIsConnected, unit)
         out[#out + 1] = { name = name, key = key, online = not (ok and Safe(on) and not on) }

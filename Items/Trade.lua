@@ -542,7 +542,7 @@ function T:BuildGive()
   f.toTarget:SetPoint("TOPLEFT", 226, -60)
   f.toTarget:SetScript("OnClick", function()
     local n = TargetName("target")
-    if n and UnitIsPlayer("target") then
+    if n and K.IsPlayer("target") then
       f.group = nil
       f.to.edit:SetText(n)
       T:RefreshGive()
@@ -728,11 +728,11 @@ end
 -- Target bar button
 ---------------------------------------------------------------------------
 local function CanGiveTo(unit)
-  if not unit or not UnitExists(unit) or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return false end
+  local n = K.OtherPlayer(unit)
+  if not n then return false end
   local ok, enemy = pcall(UnitIsEnemy, "player", unit)
-  if ok and Safe(enemy) and enemy then return false end
-  local n = TargetName(unit)
-  return n ~= nil and not K:IsIgnored(n)
+  if ok and K.Yes(enemy) then return false end
+  return not K:IsIgnored(n)
 end
 
 K:RegisterTargetButton({

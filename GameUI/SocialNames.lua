@@ -59,7 +59,8 @@ end
 
 -- Text with any earlier roleplay name taken off.
 local function Bare(text)
-  text = tostring(text or "")
+  if not Safe(text) then return "" end
+  text = tostring(text)
   local cut = text:find(SUFFIX, 1, true)
   if cut then text = text:sub(1, cut - 1) end
   return (text:gsub("^|cff" .. HEX .. "[^|]*|r  ·  ", ""))
@@ -108,7 +109,7 @@ local function FriendButton(button)
   local info = button.info or button.Info
   if not info then return end
   local name, online = FriendName(button)
-  Prefix(info, On() and name and SN.RPName(name, online) or nil)
+  Prefix(info, On() and SN.RPName(name, K.Yes(online)) or nil)
 end
 
 ---------------------------------------------------------------------------
@@ -120,8 +121,9 @@ local function GuildRow(row)
   local info = row.memberInfo or (row.GetMemberInfo and row:GetMemberInfo())
   if not fs or type(info) ~= "table" then return end
   local p = info.presence   -- online, away or busy (not offline or on the app)
-  local online = p == 1 or p == 4 or p == 5
-  Suffix(fs, On() and info.name and SN.RPName(info.name, online) or nil)
+  -- In combat the game can hide it: then they just aren't asked for a profile.
+  local online = Safe(p) and (p == 1 or p == 4 or p == 5)
+  Suffix(fs, On() and SN.RPName(info.name, online) or nil)
 end
 
 local function GuildList()
@@ -158,7 +160,7 @@ end
 local function WhoRow(row)
   local info = WhoInfo(row)
   local full = info and info.fullName
-  if type(full) ~= "string" then return end
+  if not Safe(full) or type(full) ~= "string" then return end
   local fs = NameString(row, full)
   Suffix(fs, On() and SN.RPName(full, false) or nil)
 end

@@ -255,7 +255,7 @@ local function OnEvent(_, event, a, b)
     TW:Paint()
     f:Show()
   elseif event == "TRADE_ACCEPT_UPDATE" then
-    TW.bothAccepted = (a == 1 and b == 1)
+    TW.bothAccepted = Safe(a) and Safe(b) and a == 1 and b == 1
   elseif event == "TRADE_CLOSED" then
     if TW.partner then
       TW.closed = { partner = TW.partner, mine = TW.mine, theirs = TW.theirs, at = GetTime(), both = TW.bothAccepted }
@@ -268,9 +268,10 @@ local function OnEvent(_, event, a, b)
     if TW.card then TW.card:Hide() end
   elseif event == "UI_INFO_MESSAGE" or event == "UI_ERROR_MESSAGE" then
     local text = b
-    if text and ERR_TRADE_COMPLETE and text == ERR_TRADE_COMPLETE then
+    if not Safe(text) then return end
+    if ERR_TRADE_COMPLETE and text == ERR_TRADE_COMPLETE then
       C_Timer.After(0, function() K.Try("trade window", Complete) end)
-    elseif TW.closed and text and (text == ERR_TRADE_CANCELLED or text == ERR_TRADE_BAG_FULL
+    elseif TW.closed and (text == ERR_TRADE_CANCELLED or text == ERR_TRADE_BAG_FULL
       or text == ERR_TRADE_TARGET_BAG_FULL) then
       TW.closed.failed = true
     end

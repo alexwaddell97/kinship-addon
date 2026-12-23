@@ -1078,8 +1078,8 @@ function V:ShowName(name, unit, keepTab)
   -- A unit token is only a hint: by the time a profile arrives it may point
   -- at someone else, or at you. Keep it only while it's still this player.
   if unit then
-    local n = UnitExists(unit) and GetUnitName(unit, true)
-    if not (n and K.Safe(n) and V.SameName(n, name)) then unit = nil end
+    local n = K.UnitFullName(unit)
+    if not (n and V.SameName(n, name)) then unit = nil end
   end
   if K:IsMe(name) then return self:ShowSelf() end
   if not unit then unit = V.FindUnit(name) end
@@ -1099,10 +1099,10 @@ function V:ShowName(name, unit, keepTab)
 end
 
 function V:ShowUnit(unit)
-  if not UnitExists(unit) or not UnitIsPlayer(unit) then return end
-  if UnitIsUnit(unit, "player") then return self:ShowSelf() end
-  local name = GetUnitName(unit, true)
-  if K.Safe(name) then self:ShowName(name, unit) end
+  if not K.IsPlayer(unit) then return end
+  if K.IsMyUnit(unit) then return self:ShowSelf() end
+  local name = K.UnitFullName(unit)
+  if name then self:ShowName(name, unit) end
 end
 
 K:On("REGISTRY", function(key)

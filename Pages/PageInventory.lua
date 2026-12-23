@@ -210,12 +210,7 @@ local function BuildBags(tab, c)
   d.give:SetPoint("LEFT", d.use, "RIGHT", 6, 0)
   d.give:SetScript("OnClick", function()
     if not (tab.sel and K.Trade) then return end
-    local to
-    if UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") then
-      local n = GetUnitName("target", true)
-      if K.Safe(n) then to = n end
-    end
-    K.Trade:OpenGive(to, tab.sel)
+    K.Trade:OpenGive(K.OtherPlayer("target"), tab.sel)
   end)
   UI.Tooltip(d.give, Loc["Give"], Loc["Offer it to another Kinship player. It leaves your bags once they accept."])
   d.stash = UI.Button(d, Loc["Stash it"], w3, 26)

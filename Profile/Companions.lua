@@ -510,7 +510,7 @@ end)
 K:On("REGISTRY", function(key)
   if key ~= C.waiting then return end
   C.waiting = nil
-  if not GameTooltip:IsShown() or not UnitExists("mouseover") or UnitIsPlayer("mouseover") then return end
+  if not GameTooltip:IsShown() or not UnitExists("mouseover") or K.IsPlayer("mouseover") then return end
   local n = UnitName("mouseover")
   if Safe(n) and n == C.waitingPet then GameTooltip:SetUnit("mouseover") end
 end)

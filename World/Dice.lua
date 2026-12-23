@@ -129,9 +129,7 @@ end
 -- Sharing
 ---------------------------------------------------------------------------
 local function TargetName()
-  if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player") then return nil end
-  local n = GetUnitName("target", true)
-  if Safe(n) and type(n) == "string" and n ~= "" then return n end
+  return K.OtherPlayer("target")
 end
 
 local Short = K.Short

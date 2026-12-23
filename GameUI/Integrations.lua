@@ -139,7 +139,7 @@ end
 local function OnUnitTooltip(tooltip)
   if tooltip ~= GameTooltip or K:Compat() then return end   -- Total RP 3 draws its own
   local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-  if not ok or not unit or not Safe(unit) or not UnitIsPlayer(unit) then return end
+  if not ok or not K.IsPlayer(unit) then return end
   tip.full, tip.more, tip.active, tip.tried = WantFull(), false, true, nil
   local function Extras(name, profile, isMe)
     for _, fn in ipairs(K.tooltipProviders) do
@@ -153,7 +153,7 @@ local function OnUnitTooltip(tooltip)
     end
     tooltip:Show()
   end
-  if UnitIsUnit(unit, "player") then
+  if K.IsMyUnit(unit) then
     AddProfileLines(tooltip, K:PlayerName(), K:Profile())
     AddDeveloperLine(tooltip, K:MyName())
     Extras(K:MyName(), K:Profile(), true)

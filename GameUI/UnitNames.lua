@@ -182,7 +182,7 @@ function N:Refresh()
     if seg and game and not fs.kinshipBusy then
       fs.kinshipSeg, fs.kinshipGame = nil, nil
       local ok, text = pcall(fs.GetText, fs)
-      if ok and type(text) == "string" then
+      if ok and Safe(text) and type(text) == "string" then
         local i, j = text:find(seg, 1, true)
         if i then fs:SetText(text:sub(1, i - 1) .. game .. text:sub(j + 1)) end
       end
@@ -272,11 +272,11 @@ K:On("COMPANIONS", Queue)
 K:On("REGISTRY", function(key)
   for _, unit in ipairs({ "target", "focus" }) do
     -- Someone's pet: its owner's profile (and companions) may just have come.
-    local isPlayer = UnitExists(unit) and UnitIsPlayer(unit)
-    if UnitExists(unit) and Safe(isPlayer) and not isPlayer then Queue() return end
     if UnitExists(unit) then
-      local n = GetUnitName(unit, true)
-      if Safe(n) and n and K.NameKey(n) == key then Queue() return end
+      local isPlayer = UnitIsPlayer(unit)
+      if Safe(isPlayer) and not isPlayer then Queue() return end
+      local n = K.UnitFullName(unit)
+      if n and K.NameKey(n) == key then Queue() return end
     end
   end
 end)

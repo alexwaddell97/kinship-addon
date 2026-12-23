@@ -491,7 +491,7 @@ ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:RegisterEvent("UNIT_PORTRAIT_UPDATE")
 ev:SetScript("OnEvent", function(_, event, unit)
-  if event == "UNIT_PORTRAIT_UPDATE" and unit ~= "target" then return end
+  if event == "UNIT_PORTRAIT_UPDATE" and not (Safe(unit) and unit == "target") then return end
   Queue()
 end)
 

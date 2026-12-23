@@ -556,7 +556,7 @@ local function Reply(to, r, ok, why) K.Net:Send("auraReply", { r = r, ok = ok an
 
 local function InGroupWith(name)
   local short = Short(name)
-  return (UnitInParty and UnitInParty(short)) or (UnitInRaid and UnitInRaid(short)) and true or false
+  return K.Yes(UnitInParty and UnitInParty(short)) or K.Yes(UnitInRaid and UnitInRaid(short))
 end
 
 K.Net:On("auraOffer", function(msg, sender)

@@ -38,13 +38,14 @@ function K.Now() return GetServerTime and GetServerTime() or time() end
 -- A player's name without their realm. fallback (default "?") stands in for
 -- no name at all.
 function K.Short(name, fallback)
-  if type(name) ~= "string" or name == "" then return fallback or "?" end
+  if not K.Safe(name) or type(name) ~= "string" or name == "" then return fallback or "?" end
   return Ambiguate and Ambiguate(name, "none") or name
 end
 
 -- Text with colour codes and other escapes taken out, trimmed.
 function K.Plain(s)
-  return strtrim((tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "")))
+  if not K.Safe(s) or s == false then return "" end
+  return strtrim((tostring(s):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "")))
 end
 
 -- A title before a name ("Lady" + "Mira Moonshadow"), unless the name
@@ -179,6 +180,37 @@ K.Migrate = Migrate   -- also used to bring a restored backup up to date
 local issecret = _G.issecretvalue or function() return false end
 -- Check for a secret value before anything else touches it (even ~= nil).
 function K.Safe(v) return not issecret(v) and v ~= nil end
+
+-- Yes or no, where a hidden answer counts as no: even "if v then" is an error
+-- on a secret value. In combat and world PvP the game can hide nearly
+-- anything about another player, so ask about units through these.
+function K.Yes(v) return not issecret(v) and v and true or false end
+
+function K.IsPlayer(unit)
+  if not K.Safe(unit) or type(unit) ~= "string" then return false end
+  return K.Yes(UnitExists(unit)) and K.Yes(UnitIsPlayer(unit))
+end
+
+-- A unit's full name, or nil when there's none or it's hidden.
+function K.UnitFullName(unit)
+  if not K.Safe(unit) or not K.Yes(UnitExists(unit)) then return nil end
+  local name = GetUnitName(unit, true)
+  return K.Safe(name) and type(name) == "string" and name ~= "" and name or nil
+end
+
+function K.IsMyUnit(unit)
+  if not K.Safe(unit) then return false end
+  local me = UnitIsUnit(unit, "player")
+  if K.Safe(me) then return me and true or false end
+  return K:IsMe(K.UnitFullName(unit))
+end
+
+-- Another player's full name from their unit; nil for you, for anything that
+-- isn't a player, and when the game won't say.
+function K.OtherPlayer(unit)
+  if not K.IsPlayer(unit) or K.IsMyUnit(unit) then return nil end
+  return K.UnitFullName(unit)
+end
 
 function K:Print(msg)
   print("|T" .. self.ICON .. ":14:14|t |cff2e8580Kinship|r: " .. tostring(msg))
@@ -714,9 +746,8 @@ end
 
 -- Remember someone you've adventured with. how: "group" | "manual"
 function K:MeetUnit(unit, how)
-  if not UnitExists(unit) or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return end
-  local name = GetUnitName(unit, true)
-  if not self.Safe(name) or not name then return end
+  local name = K.OtherPlayer(unit)
+  if not name then return end
   local _, class = UnitClass(unit)
   return self:MeetName(name, self.Safe(class) and class or nil, how)
 end
@@ -881,7 +912,7 @@ local function OnZone()
 end
 
 local function OnLevel(level)
-  if level and (level % 5 == 0 or level == 60) then
+  if K.Safe(level) and type(level) == "number" and (level % 5 == 0 or level == 60) then
     K:AddEntry("milestone", (Loc["Reached level %d"]):format(level))
   end
 end
@@ -893,9 +924,8 @@ end
 local waiting = {}
 
 local function Grouped(unit)
-  if not UnitExists(unit) or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return end
-  local name = GetUnitName(unit, true)
-  if not K.Safe(name) or not name then return end
+  local name = K.OtherPlayer(unit)
+  if not name then return end
   local mode = K:KinFromGroups()
   if mode == "all" or K:KinList()[name:lower()] then return K:MeetUnit(unit, "group") end
   if mode == "off" then return end
@@ -913,8 +943,7 @@ K:On("REGISTRY", function(key, entry)
   if not w then return end
   waiting[key] = nil
   if K:KinFromGroups() ~= "rp" or not (entry and entry.profile) then return end
-  local together = UnitInParty(w.name) or UnitInRaid(w.name)
-  if K.Safe(together) and together then K:MeetName(w.name, w.class, "group") end
+  if K.Yes(UnitInParty(w.name)) or K.Yes(UnitInRaid(w.name)) then K:MeetName(w.name, w.class, "group") end
 end)
 
 local function OnGroup()
@@ -1042,10 +1071,7 @@ SlashCmdList.KINSHIPRP = function(input)
     K.ProfileShare:Open(cmd == "import" and "import" or nil)
   elseif cmd == "ignore" and K.Safety then
     local who = rest ~= "" and rest or nil
-    if not who and UnitExists("target") and UnitIsPlayer("target") then
-      local n = GetUnitName("target", true)
-      if K.Safe(n) then who = n end
-    end
+    who = who or K.OtherPlayer("target")
     if who then K.Safety:ConfirmIgnore(who) else K:Print(Loc["Ignore whom? Target them, or type /kin ignore Name."]) end
   elseif cmd == "bar" then
     K.db.settings.targetBar = K.db.settings.targetBar == false
@@ -1055,10 +1081,7 @@ SlashCmdList.KINSHIPRP = function(input)
     K.Parley:Toggle()
   elseif cmd == "letter" or cmd == "write" then
     local to = rest ~= "" and rest or nil
-    if not to and UnitExists("target") and UnitIsPlayer("target") then
-      local n = GetUnitName("target", true)
-      if K.Safe(n) then to = n end
-    end
+    to = to or K.OtherPlayer("target")
     K.Letters:Compose(to)
   elseif cmd == "bug" and K.BugReport then
     K.BugReport:Open()

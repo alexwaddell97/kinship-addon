@@ -183,9 +183,12 @@ function K:ViewProfile(name, unit)
 end
 
 function K:ViewUnitProfile(unit)
-  if not (UnitExists(unit) and UnitIsPlayer(unit)) then return K:ViewProfile() end
-  if UnitIsUnit(unit, "player") then return K:ViewProfile() end
-  if K:Compat() then return K:ViewProfile(GetUnitName(unit, true), unit) end
+  if not K.IsPlayer(unit) or K.IsMyUnit(unit) then return K:ViewProfile() end
+  if K:Compat() then
+    local name = K.UnitFullName(unit)   -- nil while the game hides who they are
+    if name then K:ViewProfile(name, unit) end
+    return
+  end
   K.Viewer:ShowUnit(unit)
 end
 
@@ -206,7 +209,7 @@ local function HookTargetBar()
       onlyForType = enums and enums.UNIT_TYPE and enums.UNIT_TYPE.CHARACTER or nil,
       condition = function() return K:Compat() end,
       onClick = function(unitID)
-        if UnitExists("target") and UnitIsPlayer("target") then K.Viewer:ShowUnit("target") else K.Viewer:ShowName(unitID) end
+        if K.IsPlayer("target") then K.Viewer:ShowUnit("target") else K.Viewer:ShowName(unitID) end
       end,
       tooltip = "Kinship",
       tooltipSub = Loc["Click to see what they wear, their house and their stage."],

@@ -8,7 +8,6 @@ local _, ns = ...
 local Loc = ns.L
 local K = ns.K
 local UI = K.UI
-local Safe = K.Safe
 local P = {}
 K.Parley = P
 
@@ -46,11 +45,9 @@ local function Emote(token)
 end
 
 local function TargetInfo()
-  if not UnitExists("target") or not UnitIsPlayer("target") then return nil end
-  local name = GetUnitName("target", true)
-  if not Safe(name) or not name then return nil end
-  local enemy = UnitIsEnemy("player", "target")
-  return name, Safe(enemy) and enemy or false
+  local name = K.IsPlayer("target") and K.UnitFullName("target")
+  if not name then return nil end
+  return name, K.Yes(UnitIsEnemy("player", "target"))
 end
 
 ---------------------------------------------------------------------------

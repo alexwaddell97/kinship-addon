@@ -174,9 +174,8 @@ W.known = {}    -- [nameKey] = info from the last time we saw them (this session
 W.recent = {}   -- [nameKey] = { name, t } hostile players seen in the last moments
 
 function W:Sight(unit)
-  if not UnitExists(unit) or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return end
-  local name = GetUnitName(unit, true)
-  if not Safe(name) or not name then return end
+  local name = K.OtherPlayer(unit)
+  if not name then return end
   local key = K.NameKey(name)
   if not key then return end
   local info = UnitInfo(unit)
@@ -204,11 +203,8 @@ end
 
 -- The enemy you were most recently facing (current target first).
 function W:LastFoe()
-  if UnitExists("target") and UnitIsPlayer("target") then
-    local enemy = UnitIsEnemy("player", "target")
-    local name = GetUnitName("target", true)
-    if Safe(enemy) and enemy and Safe(name) and name then return name end
-  end
+  local target = K.OtherPlayer("target")
+  if target and K.Yes(UnitIsEnemy("player", "target")) then return target end
   local best, bestT
   for _, e in pairs(self.recent) do
     if GetTime() - e.t <= RECENT_WINDOW and (not bestT or e.t > bestT) then best, bestT = e.name, e.t end
