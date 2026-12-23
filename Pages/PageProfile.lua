@@ -46,7 +46,7 @@ end
 
 K:RegisterPage({
   id = "profile", trp3 = "hide", title = Loc["Profile"], heading = Loc["Your character"],
-  subtitle = "What others see when they look closer.",
+  subtitle = Loc["What others see when they look closer. Saved as you type."],
 
   build = function(c)
     local fields = {}

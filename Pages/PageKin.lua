@@ -78,8 +78,20 @@ K:RegisterPage({
         row.name:SetPoint("LEFT", 34, 0)
         row.name:SetWidth(200)
         row.name:SetWordWrap(false)
-        row.bond = UI.Button(row, "", 100, 20)
+        -- The bond is plain text that lights up under the mouse: click to change it.
+        row.bond = CreateFrame("Button", nil, row)
+        row.bond:SetSize(106, 22)
         row.bond:SetPoint("LEFT", 240, 0)
+        row.bond.bg = row.bond:CreateTexture(nil, "BACKGROUND", nil, 3)
+        row.bond.bg:SetAllPoints()
+        row.bond.bg:Hide()
+        UI:OnTheme(function(t) row.bond.bg:SetColorTexture(unpack(t.select)) end)
+        row.bond.text = UI.Text(row.bond, "", "GameFontHighlightSmall", "text", 94)
+        row.bond.text:SetPoint("LEFT", 6, 0)
+        row.bond.text:SetWordWrap(false)
+        row.bond:SetScript("OnEnter", function(self) self.bg:Show(); row.hover:Show() end)
+        row.bond:SetScript("OnLeave", function(self) self.bg:Hide(); row.hover:Hide(); GameTooltip:Hide() end)
+        UI.Tooltip(row.bond, Loc["Bond"], Loc["Click to set what they are to you."])
         row.met = UI.Text(row, "", "GameFontHighlightSmall", "text")
         row.met:SetPoint("LEFT", 352, 0)
         row.met:SetWidth(230)
@@ -93,7 +105,7 @@ K:RegisterPage({
       end, { emptyIcon = K.Art("IconKin") })
     c.list:SetPoint("TOPLEFT", 0, -50)
 
-    local tip = UI.Text(c, Loc["Click someone to view their profile. Right-click to set your bond with them."],
+    local tip = UI.Text(c, Loc["Click someone to view their profile. Right-click for more."],
       "GameFontHighlightSmall", "deskSubtle", 370)
     tip:SetPoint("TOPLEFT", c.list, "BOTTOMLEFT", 2, -10)
 
@@ -125,6 +137,7 @@ K:RegisterPage({
       return (a.seen or a.met.t or 0) > (b.seen or b.met.t or 0)
     end)
 
+    c.list:Filtered(next(K:KinList()) ~= nil)
     c.list:SetItems(items, function(row, e)
       local icon = K.Art(e.how == "manual" and "IconNote" or "IconKin")
       row.icon:SetTexture(icon)
@@ -134,7 +147,8 @@ K:RegisterPage({
       if r and t.light then row.name:SetTextColor(r * 0.55, g * 0.55, b * 0.55) -- class colours, inked
       elseif r then row.name:SetTextColor(r, g, b)
       else row.name:SetTextColor(unpack(t.text)) end
-      row.bond:SetText(K.RelationLabel(e.rel))
+      row.bond.text:SetText(K.RelationLabel(e.rel))
+      row.bond.text:SetTextColor(unpack((e.rel or "") ~= "" and t.accent or t.subtle))
       local m = e.met or {}
       row.met:SetText((Loc["%s, level %d, %s"]):format(m.place or "?", m.level or 0, date("%d %b", m.t or time())))
       row.seen:SetText(Ago(e.seen or m.t))

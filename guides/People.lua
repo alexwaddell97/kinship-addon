@@ -41,7 +41,7 @@ K:RegisterGuide({
       text = Loc["Search by character name, roleplay name, house, group or epithet."],
       target = function(c) return c.searchBox or c.filters end },
     { title = Loc["Right-click"],
-      text = Loc["The gem shows their status and the tag shows which addon they use. Right-click a name to write to them, add them to your Kin, set your relationship or ignore them."],
+      text = Loc["The gem and the tag show their status. Right-click a name to write to them, add them to your Kin, set your relationship or ignore them."],
       target = function(c) return c.list end },
     { title = Loc["Preview"],
       text = Loc["Select someone to see a short version of their profile. Double-click to open it in full."],

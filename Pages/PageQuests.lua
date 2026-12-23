@@ -113,7 +113,7 @@ local function BuildJournal(tab)
     { key = "active", label = Loc["Active"] }, { key = "complete", label = Loc["Completed"] }, { key = "failed", label = Loc["Failed"] },
     { key = "abandoned", label = Loc["Set aside"] },
   }, 65, function(k) tab.filter = k; tab.selected = nil; K.Journal:RefreshCurrent() end)
-  tab.seg:Fit(56)   -- "Completed" needs more than a quarter of the list's width
+  tab.seg:FitTo(LIST_W)   -- "Completed" needs more than a quarter of the list's width
   tab.seg:SetPoint("TOPLEFT", 0, 0)
 
   tab.list = UI.List(tab, LIST_W, BODY_H - 34, 56,
@@ -202,6 +202,7 @@ local function RefreshJournal(tab, c)
   local items = {}
   for _, e in pairs(Q:Log()) do if e.state == tab.filter then items[#items + 1] = e end end
   table.sort(items, SortByTime(tab.filter == "active" and "accepted" or "completed"))
+  tab.list:Filtered(tab.filter ~= "active" and next(Q:Log()) ~= nil)
 
   tab.list:SetItems(items, function(row, e)
     local st = STATES[e.state] or STATES.active

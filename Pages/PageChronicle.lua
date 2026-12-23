@@ -95,6 +95,7 @@ K:RegisterPage({
     read.meta:SetPoint("TOPLEFT", read.title, "BOTTOMLEFT", 0, -4)
     local rdiv = UI.Divider(read, rw)
     rdiv:SetPoint("TOPLEFT", 0, -50)
+    read.rule = rdiv
     read.body = UI.ReadArea(read, rw, rh - 96, "QuestFont", "text")
     read.body:SetPoint("TOPLEFT", 0, -62)
     read.editBtn = UI.Button(read, Loc["Write"], 90, 24)
@@ -171,6 +172,8 @@ K:RegisterPage({
       local e = all[i]
       if c.filter == "all" or e.kind == c.filter then items[#items + 1] = e end
     end
+    if not c.selected then c.selected = items[1] end   -- the newest
+    c.list:Filtered(#all > 0)
     c.count:SetText(#all == 1 and Loc["1 moment"] or (#all .. Loc[" moments"]))
     c.list:SetItems(items, function(row, e)
       row.icon:SetTexture((K.ENTRY[e.kind] or K.ENTRY.note).icon)

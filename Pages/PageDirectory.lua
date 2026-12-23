@@ -7,8 +7,8 @@ local K = ns.K
 local UI = K.UI
 
 local FILTERS = {
-  { key = "all", label = Loc["Everyone"] }, { key = "nearby", label = Loc["Nearby"] }, { key = "ic", label = Loc["IC"] },
-  { key = "lfrp", label = Loc["LFRP"] }, { key = "kin", label = Loc["Your Kin"] }, { key = "help", label = Loc["RP help"] },
+  { key = "all", label = Loc["Everyone"] }, { key = "nearby", label = Loc["Nearby"] }, { key = "ic", label = Loc["In Character"] },
+  { key = "lfrp", label = Loc["Looking for RP"] }, { key = "kin", label = Loc["Your Kin"] }, { key = "help", label = Loc["RP help"] },
 }
 local ADDONS = {
   totalrp3 = "Total RP 3", kinshiprp = "Kinship", myroleplay = "MyRolePlay", xrp = "XRP", gnomtec_badge = "Badge",
@@ -33,6 +33,18 @@ local function DisplayName(e)
   if rp == "" then return Short(e.name) end
   local prefix = UI.Clean(p.prefix)
   return K.Titled(prefix, rp)
+end
+
+-- The line under a name: what they're doing, else who they are. Never the name again.
+local function Line(e)
+  local p = e.profile or {}
+  if (p.currently or "") ~= "" then return UI.Escape((p.currently:gsub("%s+", " "))) end
+  if (p.epithet or "") ~= "" then return UI.Escape(p.epithet) end
+  if (p.house or "") ~= "" then return Loc["of House "] .. UI.Escape(p.house) end
+  local who = strtrim(UI.Clean(p.race) .. " " .. UI.Clean(p.class))
+  if who ~= "" then return who end
+  local short = Short(e.name)
+  return short ~= DisplayName(e) and short or ""
 end
 
 local function Matches(e, filter, search)
@@ -80,6 +92,8 @@ local function RowMenu(owner, e)
   end)
 end
 
+K.DirectoryName, K.DirectoryLine, K.DirectoryMenu = DisplayName, Line, RowMenu   -- for the Overview page
+
 K:RegisterPage({
   id = "directory", trp3 = "hide", title = Loc["Directory"], heading = Loc["Directory"],
   subtitle = Loc["Everyone whose roleplay profile has reached you."],
@@ -88,6 +102,7 @@ K:RegisterPage({
     c.filter, c.search = "all", ""
     function c:Selected() return self.selKey and K.Registry[self.selKey] or nil end
     c.filters = UI.Segments(c, FILTERS, 78, function(key) c.filter = key; K.Journal:RefreshCurrent() end)
+    c.filters:FitTo(CW - 176 - 10)
     c.filters:SetPoint("TOPLEFT", 0, 0)
     local search = UI.Search(c, 176, Loc["Names and houses"], function(t) c.search = t; K.Journal:RefreshCurrent() end)
     search:SetPoint("TOPRIGHT", 0, 0)
@@ -98,14 +113,14 @@ K:RegisterPage({
       function(row)
         row.dot = UI.Gem(row, 15)
         row.dot:SetPoint("LEFT", 14, 7)
-        row.name = UI.Text(row, "", "Header", "heading", 230)
+        row.name = UI.Text(row, "", "Header", "heading", 226)
         row.name:SetPoint("TOPLEFT", 32, -10)
         row.name:SetWordWrap(false)
         row.sub = UI.Text(row, "", "Small", "subtle", 240)
         row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -4)
         row.sub:SetWordWrap(false)
-        row.addon = UI.Chip(row)
-        row.addon:SetPoint("TOPRIGHT", -10, -10)
+        row.chip = UI.Chip(row)
+        row.chip:SetPoint("TOPRIGHT", -10, -9)
         row.ago = UI.Text(row, "", "Small", "subtle")
         row.ago:SetPoint("BOTTOMRIGHT", -10, 10)
         row:SetScript("OnClick", function(self, button)
@@ -235,14 +250,20 @@ K:RegisterPage({
     end
     c.count:SetText(total == 1 and Loc["1 profile"] or (total .. Loc[" profiles"]))
 
+    if not c:Selected() and items[1] then c.selKey = K.NameKey(items[1].name) end
+    c.list:Filtered(total > 0)
+
     c.list:SetItems(items, function(row, e)
       local p = e.profile
       row.dot:SetStatus(p.status)
       row.name:SetText(DisplayName(e))
-      local sub = (p.epithet ~= "" and UI.Escape(p.epithet)) or (p.house ~= "" and (Loc["of House "] .. UI.Escape(p.house))) or Short(e.name)
-      row.sub:SetText(sub)
-      row.addon:Set(AddonLabel(p.addon), K:Theme().accent)
-      row.ago:SetText(UI.Ago(e.t))
+      -- Out of character is most people most of the time: the gem says it.
+      local st = p.status ~= "ooc" and K.STATUS[p.status] or nil
+      row.chip:Set(st and st.label or nil, st and st.color)
+      local addon = AddonLabel(p.addon)
+      row.ago:SetText((addon and (UI.Escape(addon) .. "  ·  ") or "") .. UI.Ago(e.t))
+      row.sub:SetText(Line(e))
+      row.sub:SetWidth(math.max(60, LIST_W - 24 - 32 - 10 - 12 - math.ceil(row.ago:GetStringWidth())))
       row.sel:SetShown(c.selKey ~= nil and K.NameKey(e.name) == c.selKey)
     end)
 
@@ -260,22 +281,24 @@ K:RegisterPage({
     local p = e.profile
     local t = K:Theme()
     d.ring:SetVertexColor(t.ui[1], t.ui[2], t.ui[3], 1)
-    local h = p.house ~= "" and K.db.houses[p.house:lower()]
+    local house, epithet, currently = p.house or "", p.epithet or "", p.currently or ""   -- a profile can arrive in parts
+    local h = house ~= "" and K.db.houses[house:lower()]
     d.crest:SetTexture(p.crest or (h and h.crest) or "Interface\\Icons\\INV_Shield_05")
     d.name:SetText(DisplayName(e))
-    d.epithet:SetText(p.epithet ~= "" and UI.Escape(p.epithet) or "")
+    d.epithet:SetText(epithet ~= "" and UI.Escape(epithet) or "")
     local st = K.STATUS[p.status] or K.STATUS.ooc
     d.status:Set(st.label, st.color)
     local stance = p.stance and K.STANCES[p.stance]
     d.stance:ClearAllPoints()
     d.stance:SetPoint("LEFT", d.status, "RIGHT", 6, 0)
     d.stance:Set(stance and stance.label or nil, stance and stance.color)
-    d.house:SetText(p.house ~= "" and (Loc["of House "] .. UI.Escape(p.house)) or Short(e.name))
+    d.house:SetText(house ~= "" and (Loc["of House "] .. UI.Escape(house))
+      or (Short(e.name) ~= DisplayName(e) and Short(e.name) or ""))
     for label, key in pairs({ Pronouns = "pronouns", Age = "age", Height = "height", Home = "home" }) do
       local v = p[key] or ""
       d.facts[label]:SetText(v ~= "" and UI.Escape(v) or "-")
     end
-    d.currently:SetText(p.currently ~= "" and ("\"" .. UI.Escape(p.currently) .. "\"") or "")
+    d.currently:SetText(currently ~= "" and ("\"" .. UI.Escape(currently) .. "\"") or "")
 
     local parts = {}
     for _, f in ipairs(K.CONSENT) do

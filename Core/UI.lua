@@ -1848,6 +1848,11 @@ function UI.List(parent, w, h, rowH, emptyText, buildRow, opts)
     box.rows[i] = row
   end
 
+  -- Why the list is empty: hidden by a filter or a search (on), or nothing there yet.
+  function box:Filtered(on)
+    self.empty:SetText(on and Loc["Nothing matches. Try another filter or search."] or emptyText or "Nothing here yet.")
+  end
+
   function box:Render()
     local offset = math.floor(sf:GetVerticalScroll() / rowH)
     for i, row in ipairs(self.rows) do
